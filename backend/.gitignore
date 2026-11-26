@@ -37,3 +37,6 @@ out/
 .vscode/
 
 .env
+
+# Uploaded profile pictures (AvatarStorage); member data, never committed.
+uploads/

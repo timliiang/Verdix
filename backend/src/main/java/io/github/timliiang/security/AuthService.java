@@ -10,10 +10,13 @@ import lombok.AllArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 @Service
 @AllArgsConstructor
@@ -67,6 +70,16 @@ public class AuthService {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null) throw new AuthenticationCredentialsNotFoundException("Authentication required");
         return authentication.getName();
+    }
+
+    // The signed-in member's id on a route anyone may call, or empty for a signed-out reader. On a
+    // permitAll route Spring Security still sets an Authentication, an AnonymousAuthenticationToken
+    // named "anonymousUser", so "is there an Authentication" is not the same as "is someone signed in".
+    public Optional<Long> findCurrentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication instanceof AnonymousAuthenticationToken
+                || !authentication.isAuthenticated()) return Optional.empty();
+        return userRepository.findByUsername(authentication.getName()).map(User::getId);
     }
 
     public Long getCurrentUserId() {

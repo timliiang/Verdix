@@ -17,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -50,7 +51,8 @@ public class ReviewService {
 
     public Page<MovieReviewResponse> findPublicByTmdbId(Long tmdbId, Pageable pageable) {
         return movieService.findStored(tmdbId)
-                .map(movie -> reviewRepository.findPublicByMovieId(movie.getId(), pageable))
+                .map(movie -> reviewRepository.findPublicByMovieId(movie.getId(),
+                        authService.findCurrentUserId().orElse(-1L), pageable))
                 .orElseGet(() -> Page.empty(pageable));
     }
 
@@ -67,7 +69,14 @@ public class ReviewService {
     // "Your reviews": the signed-in member's reviews with their films. The member comes from the
     // token, never from the request, so this can only ever list the caller's own reviews.
     public Page<MyReviewResponse> findMyReviews(Pageable pageable) {
-        return reviewRepository.findOwnWithFilm(authService.getCurrentUserId(), pageable);
+        return findWithFilm(authService.getCurrentUserId(), ReviewFilter.NONE, pageable);
+    }
+
+    // Any member's reviews with their films, filtered. Used by profile pages; the caller decides
+    // whose (ProfileService resolves the username).
+    public Page<MyReviewResponse> findWithFilm(Long userId, ReviewFilter filter, Pageable pageable) {
+        return reviewRepository.findWithFilm(userId, filter.genre(), filter.minRating(), filter.maxRating(),
+                filter.fromYear(), filter.toYear(), pageable);
     }
 
     public ReviewResponse createReview(ReviewCreateRequest request) {
@@ -102,11 +111,15 @@ public class ReviewService {
         return ReviewResponse.from(reviewRepository.save(review));
     }
 
+    // One transaction: the review goes and, if it was the member's pinned favourite, so does the
+    // pin. Either both happen or neither, so a profile never points at a review that is gone.
+    @Transactional
     public void deleteReview(Long reviewId) {
         Review review = verifyReview(reviewId);
         verifyOwnership(review);
 
         reviewRepository.delete(review);
+        reviewRepository.clearFavouriteIfMatches(review.getUserId(), review.getMovieId());
     }
 
     // No watching films in the future. Not @PastOrPresent on the DTO: that compares against the

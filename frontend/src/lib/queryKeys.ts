@@ -23,3 +23,23 @@ export const movieKeys = {
     // shows the previous account's cached review. Still under ['movie', id], so writes refresh it.
     mine: (tmdbId: number, username: string) => ['movie', tmdbId, 'mine', username] as const,
 };
+
+// Member profiles (/u/:username). The profile and its review list share the ['profile', name]
+// prefix, so one invalidation (after a photo or favourite change) refreshes both. Each filter
+// combination is its own set of pages, hence the query object in the list key.
+export const profileKeys = {
+    all: ['profile'] as const,
+    detail: (username: string) => ['profile', username] as const,
+    reviews: (username: string, query: object) => ['profile', username, 'reviews', query] as const,
+};
+
+// The signed-in member's own account (avatar for the nav). Keyed by username like myReviewKeys.
+export const meKeys = {
+    detail: (username: string) => ['me', username] as const,
+};
+
+// The signed-in member's settings (/settings). Keyed by username like meKeys, so a different
+// account never sees the previous one's email.
+export const settingsKeys = {
+    detail: (username: string) => ['settings', username] as const,
+};

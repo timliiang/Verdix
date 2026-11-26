@@ -10,12 +10,18 @@ import RegisterPage from './pages/RegisterPage';
 import StyleguidePage from './pages/StyleguidePage';
 import NotFoundPage from './pages/NotFoundPage';
 import MyReviewsPage from './pages/MyReviewsPage';
+import ProfilePage, { MyProfileRedirect } from './pages/ProfilePage';
+import SettingsPage from './pages/SettingsPage';
+import { AppearanceSync } from './components/settings/AppearanceSync';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { GuestRoute } from './components/auth/GuestRoute';
 
 function App() {
   return (
     <AuthProvider>
+      {/* Inside AuthProvider (it needs to know who is signed in), around everything else so the
+          appearance and reduce-motion settings reach every page. */}
+      <AppearanceSync>
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -37,11 +43,19 @@ function App() {
           <Route element={<ProtectedRoute />}>
             {/* Private: the member's own reviews ("Your reviews" in the profile menu). */}
             <Route path="/reviews" element={<MyReviewsPage />} />
+            {/* Signed-in only: any member's profile, by username. /profile is "mine". */}
+            <Route path="/u/:username" element={<ProfilePage />} />
+            <Route path="/profile" element={<MyProfileRedirect />} />
+            {/* Signed-in only: the member's own settings, one URL per section. /settings picks the
+                first (SettingsPage redirects anything unknown to /settings/account). */}
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/:tab" element={<SettingsPage />} />
           </Route>
           {/* Catch-all: React Router ranks routes by specificity, so "*" only wins when nothing else matches */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </BrowserRouter>
+      </AppearanceSync>
     </AuthProvider>
   );
 }

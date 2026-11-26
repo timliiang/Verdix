@@ -50,6 +50,10 @@ public class SecurityConfig {
                                 "/api/movies/genres",
                                 "/api/movies/*/details",
                                 "/api/movies/*/reviews").permitAll()
+                        // Profile pictures. An <img src> can't send a bearer token, so these must be
+                        // readable without one; see AvatarWebConfig. GET only: uploading stays
+                        // signed-in (PUT /api/users/me/avatar). Profiles themselves are signed-in.
+                        .requestMatchers(HttpMethod.GET, "/api/uploads/avatars/**").permitAll()
                         .anyRequest().authenticated())
                 // No token, or an expired/forged one, on a protected route: answer 401, not the
                 // default 403, so the client knows to sign in again rather than give up.

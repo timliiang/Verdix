@@ -1,5 +1,6 @@
+import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Film, MessageCircle } from "lucide-react"
+import { Film, MessageCircle, Star } from "lucide-react"
 import { ScoreNumeral } from "../ui/ScoreNumeral"
 import { formatReleaseDate } from "../../lib/format"
 import { posterSrcSet, posterUrl } from "../../lib/tmdbImage"
@@ -7,7 +8,17 @@ import type { MyReview } from "../../api/reviewApi"
 
 // One of the member's reviews: poster, film, score, their words, and a placeholder where comments
 // on the review will go. The poster and title link to the film page, where the review is edited.
-export function MyReviewCard({ review, eager }: { review: MyReview; eager: boolean }) {
+//
+// Profile pages add two optional props: favourite marks the member's pinned film, and action is a
+// control for the footer (the owner's "Make Favourite" star).
+interface MyReviewCardProps {
+  review: MyReview
+  eager: boolean
+  favourite?: boolean
+  action?: ReactNode
+}
+
+export function MyReviewCard({ review, eager, favourite = false, action }: MyReviewCardProps) {
   const filmHref = `/movies/${review.tmdbId}`
   const watched = formatReleaseDate(review.watchedDate)
   // createdAt is a local date-time ("2026-11-25T15:17:02"); the date part is all the card shows.
@@ -44,8 +55,16 @@ export function MyReviewCard({ review, eager }: { review: MyReview; eager: boole
               </Link>
               {review.releaseYear && <span className="font-normal text-slate"> ({review.releaseYear})</span>}
             </h3>
-            <p className="mt-0.5 text-meta text-slate">
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-slate">
               {watched ? `Watched ${watched}` : `Reviewed ${reviewed}`}
+              {/* Shown to everyone; the owner also gets the toggle in the footer. Icon plus word, so
+                  the state isn't carried by the star's colour alone. */}
+              {favourite && !action && (
+                <span className="inline-flex items-center gap-1 text-highlight">
+                  <Star className="size-3.5 fill-current" strokeWidth={1.75} aria-hidden="true" />
+                  Favourite
+                </span>
+              )}
             </p>
           </div>
           <ScoreNumeral score={review.rating} size="sm" tone="accent" digits={0} className="shrink-0" />
@@ -63,6 +82,7 @@ export function MyReviewCard({ review, eager }: { review: MyReview; eager: boole
           <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden="true" />
           Comments
           <span className="rounded-full border border-hairline-soft px-2 py-0.5 text-micro-caps uppercase tracking-wide">Coming soon</span>
+          {action && <span className="ml-auto">{action}</span>}
         </footer>
       </div>
     </article>

@@ -91,9 +91,12 @@ export interface MovieDetail {
   rating: RatingSummary
 }
 
+// username, displayName and userImageUrl are all null when the author hid their name from film
+// pages (Settings > Privacy); the author still gets their own name back.
 export interface MovieReview {
   id: number
-  username: string
+  username: string | null
+  displayName: string | null
   userImageUrl: string | null
   rating: number
   reviewText: string

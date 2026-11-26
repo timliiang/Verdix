@@ -12,37 +12,44 @@ interface SortProps {
 // options and screen readers announce "radio, 1 of 6" with no ARIA of our own. The input is visually
 // hidden; its label is the visible row, styled by whether it holds the checked input (has-checked).
 export function SortSidebar({ sort, onChange }: SortProps) {
-  const name = useId()
   return (
     <aside className="sticky top-24 w-64 shrink-0 self-start rounded-2xl border border-hairline-soft bg-hairline p-5">
-      <fieldset>
-        <legend className="mb-3 text-body-tight font-semibold text-ink">Sort by</legend>
-        <div className="flex flex-col gap-1">
-          {myReviewSorts.map((s) => (
-            <label
-              key={s.value}
-              className={cn(
-                "flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-link-sm text-slate transition-colors",
-                "hover:bg-surface-cool hover:text-ink",
-                "has-checked:bg-surface-cool has-checked:text-ink",
-                "has-focus-visible:outline-2 has-focus-visible:outline-highlight",
-              )}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={s.value}
-                checked={sort === s.value}
-                onChange={() => onChange(s.value)}
-                className="sr-only"
-              />
-              {s.label}
-              {sort === s.value && <Check className="size-4 shrink-0 text-highlight" aria-hidden="true" />}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <SortOptions sort={sort} onChange={onChange} />
     </aside>
+  )
+}
+
+// The radio group on its own, for panels that hold more than the sort (the profile's filters).
+export function SortOptions({ sort, onChange }: SortProps) {
+  const name = useId()
+  return (
+    <fieldset>
+      <legend className="mb-3 text-body-tight font-semibold text-ink">Sort by</legend>
+      <div className="flex flex-col gap-1">
+        {myReviewSorts.map((s) => (
+          <label
+            key={s.value}
+            className={cn(
+              "flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2 text-link-sm text-slate transition-colors",
+              "hover:bg-surface-cool hover:text-ink",
+              "has-checked:bg-surface-cool has-checked:text-ink",
+              "has-focus-visible:outline-2 has-focus-visible:outline-highlight",
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={s.value}
+              checked={sort === s.value}
+              onChange={() => onChange(s.value)}
+              className="sr-only"
+            />
+            {s.label}
+            {sort === s.value && <Check className="size-4 shrink-0 text-highlight" aria-hidden="true" />}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 

@@ -1,10 +1,13 @@
-import { Loader2, MessageSquareText, RotateCw, SquarePen, Trash2 } from "lucide-react"
+import { Link } from "react-router-dom"
+import { Loader2, MessageSquareText, RotateCw, SquarePen, Trash2, UserRound } from "lucide-react"
+import { cn } from "../../lib/utils"
+import { Avatar } from "../profile/Avatar"
 import { Section } from "./Section"
 import { buttonClass } from "../ui/buttonClass"
 import { FormError } from "../ui/FormError"
 import { ScoreNumeral } from "../ui/ScoreNumeral"
 import { useAuth } from "../../context/AuthContext"
-import { formatReleaseDate, initials } from "../../lib/format"
+import { formatReleaseDate } from "../../lib/format"
 import { parseApiError } from "../../api/apiError"
 import { useMovieReviews } from "./useMovieDetail"
 import type { ReviewEditor } from "./useReviewEditor"
@@ -71,6 +74,7 @@ export function ReviewsSection({ tmdbId, title, reviewCount, editor }: { tmdbId:
                 <ReviewCard
                   review={r}
                   isOwn={username !== null && r.username === username}
+                  signedIn={username !== null}
                   onEdit={editor.mine.review ? editor.open : undefined}
                   onDelete={() => editor.requestDelete(r.id)}
                 />
@@ -126,22 +130,36 @@ function RetryNote({ message, onRetry, pending }: { message: string; onRetry: ()
 const cardAction =
   "inline-flex cursor-pointer items-center gap-1.5 rounded-inline px-1 py-1 text-link-sm text-slate transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
 
-function ReviewCard({ review, isOwn, onEdit, onDelete }: { review: MovieReview; isOwn: boolean; onEdit?: () => void; onDelete: () => void }) {
+// signedIn: profiles are signed-in only, so the author's name links to theirs only for members.
+// A signed-out reader would just be bounced to the login page.
+function ReviewCard({ review, isOwn, signedIn, onEdit, onDelete }: { review: MovieReview; isOwn: boolean; signedIn: boolean; onEdit?: () => void; onDelete: () => void }) {
   const watched = formatReleaseDate(review.watchedDate)
+  // Hidden authors arrive with no username: a neutral name, a neutral avatar, no profile link.
+  const author = review.username
+  const name = review.displayName ?? author ?? "A Verdix member"
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-hairline-soft bg-hairline p-5">
       <header className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          {review.userImageUrl ? (
-            <img src={review.userImageUrl} alt="" width={36} height={36} loading="lazy" className="size-9 shrink-0 rounded-full object-cover" />
+          {author ? (
+            <Avatar username={review.displayName ?? author} imageUrl={review.userImageUrl} />
           ) : (
-            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-cool text-micro-caps font-bold text-ink-soft">
-              {initials(review.username)}
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-cool text-slate ring-1 ring-inset ring-hairline-soft">
+              <UserRound className="size-4" strokeWidth={1.75} />
             </span>
           )}
           <div className="min-w-0">
-            <p className="truncate text-body-tight font-semibold text-ink">
-              {review.username}
+            <p translate={author ? "no" : undefined} className={cn("truncate text-body-tight font-semibold", author ? "text-ink" : "text-graphite")}>
+              {signedIn && author ? (
+                <Link
+                  to={`/u/${encodeURIComponent(author)}`}
+                  className="rounded-inline underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight"
+                >
+                  {name}
+                </Link>
+              ) : (
+                name
+              )}
               {isOwn && <span className="font-normal text-slate"> (you)</span>}
             </p>
             {watched && <p className="text-meta text-slate">Watched {watched}</p>}
