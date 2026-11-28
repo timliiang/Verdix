@@ -12,6 +12,9 @@ import NotFoundPage from './pages/NotFoundPage';
 import MyReviewsPage from './pages/MyReviewsPage';
 import ProfilePage, { MyProfileRedirect } from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
+import WrappedPage from './pages/WrappedPage';
+import CharacterMatchPage from './pages/CharacterMatchPage';
+import MovieNightPage from './pages/MovieNightPage';
 import { AppearanceSync } from './components/settings/AppearanceSync';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { GuestRoute } from './components/auth/GuestRoute';
@@ -50,6 +53,11 @@ function App() {
                 first (SettingsPage redirects anything unknown to /settings/account). */}
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/:tab" element={<SettingsPage />} />
+            {/* Signed-in only: the AI features read the member's own ranked list (and the API
+                refuses without a token). */}
+            <Route path="/wrapped" element={<WrappedPage />} />
+            <Route path="/character-match" element={<CharacterMatchPage />} />
+            <Route path="/movie-night" element={<MovieNightPage />} />
           </Route>
           {/* Catch-all: React Router ranks routes by specificity, so "*" only wins when nothing else matches */}
           <Route path="*" element={<NotFoundPage />} />

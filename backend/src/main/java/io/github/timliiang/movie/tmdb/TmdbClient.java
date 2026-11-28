@@ -67,6 +67,23 @@ public class TmdbClient {
                 .body(TmdbMovieFull.class));
     }
 
+    // TMDB's two "more like this" lists for a film: /recommendations (people who liked it also liked)
+    // and /similar (shared genres and keywords). Both answer in the /discover list shape. Page 1
+    // only, 20 films each: plenty for a candidate pool seeded by several films.
+    public TmdbDiscoverResponse getRecommendations(Long tmdbId) {
+        return upstream(() -> restClient.get()
+                .uri("/movie/{id}/recommendations?language=en-US&page=1", tmdbId)
+                .retrieve()
+                .body(TmdbDiscoverResponse.class));
+    }
+
+    public TmdbDiscoverResponse getSimilar(Long tmdbId) {
+        return upstream(() -> restClient.get()
+                .uri("/movie/{id}/similar?language=en-US&page=1", tmdbId)
+                .retrieve()
+                .body(TmdbDiscoverResponse.class));
+    }
+
     // /discover/movie is TMDB's general film query; popular, top rated, etc. are presets of it.
     // The caller builds the parameters (see CatalogService), so this stays a thin transport.
     public TmdbDiscoverResponse discover(MultiValueMap<String, String> params) {

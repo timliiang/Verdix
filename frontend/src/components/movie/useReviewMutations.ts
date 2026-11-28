@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { createReview, deleteReview, rewatchReview, updateReview, type Placement, type WatchInput } from "../../api/reviewApi"
 import { parseApiError, type ApiError, type ApiErrorKind } from "../../api/apiError"
-import { movieKeys, myReviewKeys, profileKeys, rankingKeys } from "../../lib/queryKeys"
+import { movieKeys, myReviewKeys, profileKeys, rankingKeys, aiKeys } from "../../lib/queryKeys"
 
 // Review writes, pessimistic: nothing on screen changes until the server has accepted the write.
 // The server can genuinely refuse (validation, someone else's review, a review already deleted),
@@ -28,6 +28,9 @@ function useInvalidateFilm() {
       queryClient.invalidateQueries({ queryKey: rankingKeys.all }),
       queryClient.invalidateQueries({ queryKey: myReviewKeys.all }),
       queryClient.invalidateQueries({ queryKey: profileKeys.all }),
+      // Every AI answer is computed from the ranked list. Marked stale but not refetched now
+      // (refetchType "none"): each one is a slow, paid model call, made only when next opened.
+      queryClient.invalidateQueries({ queryKey: aiKeys.all, refetchType: "none" }),
     ])
 }
 

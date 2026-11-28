@@ -1,6 +1,11 @@
 package io.github.timliiang.common.exception;
 
+import io.github.timliiang.ai.exception.AiOutputException;
+import io.github.timliiang.ai.exception.AiRateLimitedException;
+import io.github.timliiang.ai.exception.AiUnavailableException;
+import io.github.timliiang.ai.exception.NotEnoughDataException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -109,6 +114,35 @@ public class GlobalExceptionHandler {
         error.put("message", ex.getMessage());
 
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    // --- AI features. Each message is written for the member; causes are logged where thrown. ---
+
+    // 422: their list is too thin for this feature yet. The message says what to do about it.
+    @ExceptionHandler(NotEnoughDataException.class)
+    public ResponseEntity<Map<String, String>> handleNotEnoughData(NotEnoughDataException ex) {
+        return error(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
+    }
+
+    // 429 with Retry-After (seconds, rounded up so the client never retries a moment too early).
+    @ExceptionHandler(AiRateLimitedException.class)
+    public ResponseEntity<Map<String, String>> handleAiRateLimited(AiRateLimitedException ex) {
+        long seconds = Math.max(1, (ex.getRetryAfter().toMillis() + 999) / 1000);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(seconds))
+                .body(Map.of("error", ex.getMessage()));
+    }
+
+    // 503: no AI vendor configured, or it didn't answer. Temporary, from the member's side.
+    @ExceptionHandler(AiUnavailableException.class)
+    public ResponseEntity<Map<String, String>> handleAiUnavailable(AiUnavailableException ex) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
+    // 502: the model answered twice with nothing usable. Like TMDB failing, an upstream's fault.
+    @ExceptionHandler(AiOutputException.class)
+    public ResponseEntity<Map<String, String>> handleAiOutput(AiOutputException ex) {
+        return error(HttpStatus.BAD_GATEWAY, ex.getMessage());
     }
 
     // Anything else is a bug or an upstream failure, not the user's mistake: log the real cause,

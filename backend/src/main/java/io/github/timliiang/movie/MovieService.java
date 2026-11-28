@@ -1,14 +1,22 @@
 package io.github.timliiang.movie;
 
+import io.github.timliiang.common.config.CacheConfig;
 import io.github.timliiang.movie.tmdb.TmdbClient;
+import io.github.timliiang.movie.tmdb.TmdbDiscoverResponse;
+import io.github.timliiang.movie.tmdb.TmdbListMovie;
 import io.github.timliiang.movie.tmdb.TmdbGenre;
 import io.github.timliiang.movie.tmdb.TmdbMovieDetail;
 import lombok.AllArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -32,6 +40,31 @@ public class MovieService {
     @Transactional(readOnly = true)
     public Optional<Movie> findStored(Long tmdbId) {
         return movieRepository.findByTmdbId(tmdbId);
+    }
+
+    // A film's facts from TMDB, without touching the movies table (unlike getOrFetchMovie, which
+    // inserts). The AI features describe films the member may never review, such as movie-night
+    // candidates, and those must not fill the table. Cached: see CacheConfig.MOVIE_FACTS.
+    @Cacheable(CacheConfig.MOVIE_FACTS)
+    @Transactional(readOnly = true)
+    public MovieFacts getFacts(Long tmdbId) {
+        TmdbMovieDetail d = tmdbClient.getMovieById(tmdbId);
+        Integer runtime = d.runtime() == null || d.runtime() <= 0 ? null : d.runtime();
+        List<String> genres = d.genres() == null ? List.of() : d.genres().stream().map(TmdbGenre::name).toList();
+        return new MovieFacts(d.id(), d.title(), parseYear(d.releaseDate()), genres, runtime, d.overview(), d.posterPath());
+    }
+
+    // Films TMDB links to this one: its recommendations, then its similar films, without repeats,
+    // recommendations first because they come from what viewers actually watched together.
+    @Cacheable(CacheConfig.RELATED)
+    @Transactional(readOnly = true)
+    public List<TmdbListMovie> findRelated(Long tmdbId) {
+        Map<Long, TmdbListMovie> byId = new LinkedHashMap<>();
+        for (TmdbDiscoverResponse page : List.of(tmdbClient.getRecommendations(tmdbId), tmdbClient.getSimilar(tmdbId))) {
+            if (page == null || page.results() == null) continue;
+            page.results().forEach(m -> byId.putIfAbsent(m.id(), m));
+        }
+        return new ArrayList<>(byId.values());
     }
 
     public Page<Movie> listMovies(Pageable pageable) {

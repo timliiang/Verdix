@@ -1,7 +1,7 @@
 import "@fontsource-variable/geist"
 import { useEffect, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Clapperboard, Loader2, MessageSquareText, RotateCw } from "lucide-react"
+import { Clapperboard, Loader2, MessageSquareText, RotateCw, Sparkles } from "lucide-react"
 import { HomeFooter, HomeNav } from "../components/home/HomeChrome"
 import { useTheme } from "../components/home/useTheme"
 import { buttonClass } from "../components/ui/buttonClass"
@@ -51,6 +51,16 @@ export default function MyReviewsPage() {
           {/* Announced politely when the count first arrives; quiet otherwise. */}
           <p className="text-meta tabular-nums text-slate" aria-live="polite">
             {query.isSuccess ? `${countFormat.format(total)} ${total === 1 ? "film" : "films"} reviewed` : firstLoad ? "Loading your reviews…" : ""}
+          </p>
+          {/* The list page's way into the AI features: one quiet line, the profile has the cards. */}
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-link-sm">
+            <Link to="/wrapped" className="inline-flex items-center gap-1.5 rounded-inline text-ink underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight">
+              <Sparkles className="size-3.5 text-highlight" aria-hidden="true" />
+              See your Wrapped
+            </Link>
+            <Link to="/character-match" className="rounded-inline text-slate underline-offset-4 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-highlight">
+              Which character are you?
+            </Link>
           </p>
         </header>
 
@@ -119,7 +129,7 @@ export default function MyReviewsPage() {
                     <li key={r.id}>
                       {/* Numbered only in ranked order: #3 means "your third favourite", which no
                           other sort can say. */}
-                      <MyReviewCard review={r} eager={i < 3} rank={sort === "rating-desc" ? i + 1 : undefined} />
+                      <MyReviewCard review={r} eager={i < 3} rank={sort === "rating-desc" ? i + 1 : undefined} explain />
                     </li>
                   ))}
                 </ol>

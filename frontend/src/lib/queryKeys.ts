@@ -52,3 +52,13 @@ export const meKeys = {
 export const settingsKeys = {
     detail: (username: string) => ['settings', username] as const,
 };
+
+// AI answers (/api/ai/*), keyed by username like myReviewKeys so another account on the same
+// browser never sees a cached roast. Everything under ['ai', name], so a review write can
+// invalidate the lot: every one of these is computed from the member's ranked list.
+export const aiKeys = {
+    all: ['ai'] as const,
+    roast: (username: string, period: string) => ['ai', username, 'roast', period] as const,
+    explanation: (username: string, tmdbId: number) => ['ai', username, 'explain', tmdbId] as const,
+    character: (username: string) => ['ai', username, 'character'] as const,
+};

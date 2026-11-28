@@ -14,6 +14,7 @@ import { useMovieReviews } from "./useMovieDetail"
 import type { ReviewEditor } from "./useReviewEditor"
 import type { MovieReview } from "../../lib/movieTypes"
 import type { SavedReview } from "../../api/reviewApi"
+import { WhyHereButton } from "../ai/RankExplanation"
 
 const countFormat = new Intl.NumberFormat()
 
@@ -74,6 +75,8 @@ export function ReviewsSection({ tmdbId, title, reviewCount, editor }: { tmdbId:
             {reviews.map((r) => (
               <li key={r.id}>
                 <ReviewCard
+                  tmdbId={tmdbId}
+                  filmTitle={title}
                   review={r}
                   // The full version of their own review (watch history, who with), from /mine.
                   mine={username !== null && r.username === username && editor.mine.review?.id === r.id ? editor.mine.review : null}
@@ -141,6 +144,8 @@ const cardAction =
 // mine: the author's own full review, when this card is theirs. It adds who they watched with
 // (never in the public list) and the watches before this one.
 function ReviewCard({
+  tmdbId,
+  filmTitle,
   review,
   mine,
   isOwn,
@@ -149,6 +154,8 @@ function ReviewCard({
   onRewatch,
   onDelete,
 }: {
+  tmdbId: number
+  filmTitle: string
   review: MovieReview
   mine: SavedReview | null
   isOwn: boolean
@@ -221,6 +228,7 @@ function ReviewCard({
         <div className="flex flex-wrap justify-end gap-2">
           {mine && (
             <>
+              <WhyHereButton tmdbId={tmdbId} title={filmTitle} className="mr-auto" />
               <button type="button" onClick={onEdit} className={cardAction}>
                 <SquarePen className="size-3.5" aria-hidden="true" />
                 Edit Review

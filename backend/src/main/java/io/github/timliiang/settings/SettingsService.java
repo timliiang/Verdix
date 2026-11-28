@@ -1,5 +1,6 @@
 package io.github.timliiang.settings;
 
+import io.github.timliiang.ai.cache.AiResultRepository;
 import io.github.timliiang.common.exception.FieldValidationException;
 import io.github.timliiang.review.MyReviewSort;
 import io.github.timliiang.review.ReviewRepository;
@@ -41,6 +42,7 @@ public class SettingsService {
     private final UserRepository userRepository;
     private final ReviewRepository reviewRepository;
     private final ReviewWatchRepository watchRepository;
+    private final AiResultRepository aiResultRepository;
     private final AuthService authService;
     private final BCryptPasswordEncoder passwordEncoder;
     private final AvatarStorage avatarStorage;
@@ -140,6 +142,8 @@ public class SettingsService {
         User user = currentUser();
         checkPassword(user, password, "password");
         String photo = user.getImageUrl();
+        // Saved AI answers quote the member's reviews and habits, so they go too.
+        aiResultRepository.deleteAllOfUser(user.getId());
         // Watches first: their delete finds them through the review rows.
         watchRepository.deleteAllOfUser(user.getId());
         reviewRepository.deleteAllOfUser(user.getId());

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { Bookmark, LogIn, LogOut, MessageSquareText, Settings, User, UserPlus } from "lucide-react"
+import { Bookmark, LogIn, LogOut, MessageSquareText, Popcorn, Settings, Sparkles, User, UserPlus } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
 import { initials } from "../../lib/format"
 import { avatarSrc } from "../../api/profileApi"
@@ -14,6 +14,8 @@ const accountLinks = [
   { label: "Profile", to: "/profile", icon: User },
   { label: "Watchlist", to: "/watchlist", icon: Bookmark },
   { label: "Your reviews", to: "/reviews", icon: MessageSquareText },
+  { label: "Wrapped", to: "/wrapped", icon: Sparkles },
+  { label: "Movie night", to: "/movie-night", icon: Popcorn },
   { label: "Settings", to: "/settings", icon: Settings },
 ]
 
