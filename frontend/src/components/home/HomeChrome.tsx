@@ -4,6 +4,7 @@ import { Bell, Menu, Moon, Search, Sun, X } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { initials } from "../../lib/format"
 import { ProfileMenu } from "./ProfileMenu"
+import { useAuth } from "../../context/AuthContext"
 import { DrawerSearch, NavSearch } from "../search/NavSearch"
 import type { Theme } from "./useTheme"
 
@@ -50,6 +51,14 @@ interface HomeNavProps {
 export function HomeNav({ theme, onToggleTheme, variant = "full" }: HomeNavProps) {
   const [open, setOpen] = useState(false)
   const { pathname } = useLocation()
+  const { username } = useAuth()
+  // /profile redirects to /u/<name>, so "Profile" is current there, but only on your own profile:
+  // someone else's isn't "your Profile" page.
+  // Settings is current on every /settings/<section>.
+  const isActive = (to: string) =>
+    to === pathname ||
+    (to === "/settings" && pathname.startsWith("/settings/")) ||
+    (to === "/profile" && username !== null && pathname === `/u/${encodeURIComponent(username)}`)
   const full = variant === "full"
   const next = theme === "light" ? "dark" : "light"
 
@@ -81,7 +90,7 @@ export function HomeNav({ theme, onToggleTheme, variant = "full" }: HomeNavProps
           {full && (
           <nav aria-label="Primary" className="hidden items-center md:flex lg:ml-2 lg:gap-1">
             {navItems.map((item) => {
-              const active = item.to === pathname
+              const active = isActive(item.to)
               return (
               <Link
                 key={item.label}
@@ -175,10 +184,10 @@ export function HomeNav({ theme, onToggleTheme, variant = "full" }: HomeNavProps
                   key={item.label}
                   to={item.to}
                   onClick={() => setOpen(false)}
-                  aria-current={item.to === pathname ? "page" : undefined}
+                  aria-current={isActive(item.to) ? "page" : undefined}
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2.5 text-link-sm transition-colors",
-                    item.to === pathname ? "bg-action/15 text-highlight" : "text-slate hover:bg-surface-cool hover:text-ink",
+                    isActive(item.to) ? "bg-action/15 text-highlight" : "text-slate hover:bg-surface-cool hover:text-ink",
                   )}
                 >
                   {item.label}

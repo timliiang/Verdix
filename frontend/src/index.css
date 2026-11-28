@@ -218,3 +218,46 @@ html:has(#root > [data-theme="dark"]) {
     display: none;
   }
 }
+
+/* --- Accessibility settings (Settings > Appearance & accessibility; lib/appearance.ts sets the
+   attributes on <html>). --- */
+
+/* Reduce motion, for people who want it in Verdix whatever their OS says. Tailwind's motion-reduce:
+   variants only read the OS setting, so this switch works one level down: every transition and
+   animation finishes at once. 0.01ms rather than "none" so transitionend/animationend events still
+   fire and code waiting on them (dialogs, toasts) carries on. The Motion library's JS animations are
+   handled separately, by MotionConfig in App.tsx. */
+html[data-reduce-motion] *,
+html[data-reduce-motion] *::before,
+html[data-reduce-motion] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Higher contrast: the secondary text tiers (slate, stone, ash...) and the hairlines are the parts
+   that sit closest to the 4.5:1 floor, so they move most toward ink. Primary text is already near
+   maximum. Scoped under each theme so both palettes get their own stronger values; the extra
+   html[...] makes these win over the theme blocks above whatever the source order. */
+html[data-high-contrast] [data-theme="light"] {
+  --color-graphite: oklch(0.3 0.012 265);
+  --color-slate: oklch(0.36 0.015 265);
+  --color-slate-soft: oklch(0.38 0.015 265);
+  --color-mute: oklch(0.38 0.012 265);
+  --color-stone: oklch(0.38 0.01 265);
+  --color-ash: oklch(0.36 0.01 265);
+  --color-hairline-soft: oklch(0.62 0.01 265);
+  --color-highlight: oklch(0.42 0.1 75);
+}
+
+html[data-high-contrast] [data-theme="dark"],
+html[data-high-contrast] [data-surface="stage"] {
+  --color-graphite: oklch(0.9 0.008 262);
+  --color-slate: oklch(0.85 0.012 265);
+  --color-slate-soft: oklch(0.84 0.012 265);
+  --color-mute: oklch(0.82 0.012 265);
+  --color-stone: oklch(0.83 0.01 265);
+  --color-ash: oklch(0.86 0.01 265);
+  --color-hairline-soft: oklch(0.5 0.01 265);
+}

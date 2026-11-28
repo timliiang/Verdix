@@ -4,6 +4,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Bookmark, LogIn, LogOut, MessageSquareText, Settings, User, UserPlus } from "lucide-react"
 import { useAuth } from "../../context/AuthContext"
 import { initials } from "../../lib/format"
+import { avatarSrc } from "../../api/profileApi"
+import { useMe } from "../profile/useProfile"
 import { cn } from "../../lib/utils"
 
 const ease = [0.16, 1, 0.3, 1] as const
@@ -33,6 +35,8 @@ function menuItems(menu: HTMLElement | null) {
 export function ProfileMenu() {
   const { username, logout } = useAuth()
   const navigate = useNavigate()
+  // The photo, once loaded; initials until then and when there is none.
+  const photo = avatarSrc(useMe().data?.imageUrl)
   const reduce = useReducedMotion()
   const [open, setOpen] = useState(false)
   const menuId = useId()
@@ -119,7 +123,13 @@ export function ProfileMenu() {
           open ? "ring-action/40" : "ring-transparent",
         )}
       >
-        {username ? initials(username) : <User className="size-5" strokeWidth={1.75} />}
+        {username && photo ? (
+          <img src={photo} alt="" width={40} height={40} className="size-10 rounded-full object-cover" />
+        ) : username ? (
+          initials(username)
+        ) : (
+          <User className="size-5" strokeWidth={1.75} />
+        )}
       </button>
 
       <AnimatePresence>

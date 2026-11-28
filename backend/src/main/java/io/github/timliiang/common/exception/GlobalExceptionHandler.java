@@ -12,6 +12,9 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,6 +45,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
     public ResponseEntity<Map<String, String>> handleMalformedRequest(RuntimeException ex) {
         return error(HttpStatus.BAD_REQUEST, "Malformed request");
+    }
+
+    // An upload over spring.servlet.multipart.max-file-size. 413 Payload Too Large, the status
+    // made for exactly this. Listed before MultipartException: it is a subclass, and while Spring
+    // would pick the closer match anyway, reading top-down then matches what happens.
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+        return error(HttpStatus.CONTENT_TOO_LARGE, "That image is over 2 MB. Choose a smaller one.");
+    }
+
+    // A malformed multipart body, or the "file" part missing altogether.
+    @ExceptionHandler({MultipartException.class, MissingServletRequestPartException.class})
+    public ResponseEntity<Map<String, String>> handleBadMultipart(Exception ex) {
+        return error(HttpStatus.BAD_REQUEST, "Choose an image to upload.");
+    }
+
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<Map<String, String>> handleFieldValidation(FieldValidationException ex) {
+        return ResponseEntity.badRequest().body(Map.of(ex.getField(), ex.getMessage()));
     }
 
     @ExceptionHandler(BadRequestException.class)

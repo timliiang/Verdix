@@ -19,7 +19,8 @@ export interface FilterControls {
 // Real checkboxes and radios, visually hidden, with the chip as their label: native keyboard
 // behaviour (Space toggles, arrows move between radios) and the whole chip is the hit target.
 // Selected chips also show a check, so the state is not carried by colour alone.
-function Chip({ type, name, checked, onChange, children }: {
+// Exported for the profile page's review filters.
+export function Chip({ type, name, checked, onChange, children }: {
   type: "checkbox" | "radio"
   name: string
   checked: boolean

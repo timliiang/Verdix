@@ -1,36 +1,26 @@
-import { useCallback, useState } from "react"
+import { useCallback, useSyncExternalStore } from "react"
+import { getAppearance, setAppearance, subscribeAppearance, subscribeSystemTheme, systemPrefersDark } from "../../lib/appearance"
 
 export type Theme = "light" | "dark"
 
-const STORAGE_KEY = "verdix-theme"
-
-// Saved choice first, then the OS preference. Read in the lazy initializer so the very first render
-// is already in the right theme (no flash of the wrong one). Only an explicit toggle is saved:
-// persisting on load would freeze the OS preference as if the user had chosen it.
-function initialTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === "light" || saved === "dark") return saved
-  } catch {
-    // Storage can be unavailable (private mode, blocked site data). Fall through to the OS preference.
-  }
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-}
-
+// The resolved theme for a page's data-theme, and the nav's quick toggle.
+//
+// Built on the shared appearance store (lib/appearance.ts), so the toggle in the nav and the
+// Settings page are the same switch: flip one and every mounted page follows. "system" follows the
+// OS live, including a change while the page is open.
+//
+// useSyncExternalStore is React's way to read a value that lives outside React: it re-renders when
+// the store says so and never shows a torn mix of old and new values mid-render.
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(initialTheme)
+  const choice = useSyncExternalStore(subscribeAppearance, () => getAppearance().theme)
+  const systemDark = useSyncExternalStore(subscribeSystemTheme, systemPrefersDark)
+  const theme: Theme = choice === "system" ? (systemDark ? "dark" : "light") : choice
 
+  // The toggle picks the explicit opposite of what's showing. From "system" that means leaving
+  // system mode, which is what a person pressing "switch to dark" expects.
   const toggleTheme = useCallback(() => {
-    setTheme((current) => {
-      const next = current === "light" ? "dark" : "light"
-      try {
-        localStorage.setItem(STORAGE_KEY, next)
-      } catch {
-        // Not persisted; the toggle still works for this visit.
-      }
-      return next
-    })
-  }, [])
+    setAppearance({ theme: theme === "light" ? "dark" : "light" })
+  }, [theme])
 
   return { theme, toggleTheme }
 }
