@@ -5,7 +5,7 @@ import {
   fetchMe,
   fetchProfile,
   fetchProfileReviews,
-  isScoreBand,
+  isTierFilter,
   removeAvatar,
   setFavourite,
   uploadAvatar,
@@ -23,20 +23,20 @@ export function useProfile(username: string) {
   })
 }
 
-// The list's sort and filters live in the URL (?sort=newest&genre=Drama&score=9-10&decade=1990),
+// The list's sort and filters live in the URL (?sort=newest&genre=Drama&tier=liked&decade=1990),
 // like /reviews and /movies: refresh-safe, Back steps through changes, a link opens the same view.
 // Every param is validated on the way in; anything unrecognised (an old link, a typo) is dropped
 // rather than sent to the API to fail.
 export function useProfileReviewQuery() {
   const [params, setParams] = useSearchParams()
   const rawSort = params.get("sort")
-  const rawScore = params.get("score")
+  const rawTier = params.get("tier")
   const rawDecade = Number(params.get("decade"))
 
   const query: ProfileReviewQuery = {
     sort: isMyReviewSort(rawSort) ? rawSort : DEFAULT_MY_REVIEW_SORT,
     genre: params.get("genre") || null,
-    score: isScoreBand(rawScore) ? rawScore : null,
+    tier: isTierFilter(rawTier) ? rawTier : null,
     decade: Number.isInteger(rawDecade) && rawDecade > 0 && rawDecade % 10 === 0 ? rawDecade : null,
   }
 
@@ -50,7 +50,7 @@ export function useProfileReviewQuery() {
         const set = (key: string, value: string | null) => (value === null ? p.delete(key) : p.set(key, value))
         set("sort", next.sort === DEFAULT_MY_REVIEW_SORT ? null : next.sort)
         set("genre", next.genre)
-        set("score", next.score)
+        set("tier", next.tier)
         set("decade", next.decade === null ? null : String(next.decade))
         return p
       },
@@ -58,16 +58,16 @@ export function useProfileReviewQuery() {
     )
   }
 
-  const activeFilterCount = [query.genre, query.score, query.decade].filter((v) => v !== null).length
+  const activeFilterCount = [query.genre, query.tier, query.decade].filter((v) => v !== null).length
 
   return {
     query,
     activeFilterCount,
     setSort: (sort: MyReviewSort) => update({ sort }),
     setGenre: (genre: string | null) => update({ genre }),
-    setScore: (score: ProfileReviewQuery["score"]) => update({ score }),
+    setTier: (tier: ProfileReviewQuery["tier"]) => update({ tier }),
     setDecade: (decade: number | null) => update({ decade }),
-    clearFilters: () => update({ genre: null, score: null, decade: null }),
+    clearFilters: () => update({ genre: null, tier: null, decade: null }),
   }
 }
 

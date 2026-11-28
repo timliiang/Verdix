@@ -3,7 +3,9 @@ import { X } from "lucide-react"
 import { Chip } from "../catalog/FilterPanel"
 import { SortOptions } from "../reviews/SortPanel"
 import { buttonClass } from "../ui/buttonClass"
-import { scoreBands, type GenreCount, type ProfileReviewQuery } from "../../api/profileApi"
+import { tierFilters, type GenreCount, type ProfileReviewQuery } from "../../api/profileApi"
+import { tierMeta } from "../../lib/reviewOptions"
+import { cn } from "../../lib/utils"
 import type { MyReviewSort } from "../../api/reviewApi"
 
 const countFormat = new Intl.NumberFormat()
@@ -15,34 +17,38 @@ export interface ReviewFilterControls {
   activeFilterCount: number
   setSort: (sort: MyReviewSort) => void
   setGenre: (genre: string | null) => void
-  setScore: (score: ProfileReviewQuery["score"]) => void
+  setTier: (tier: ProfileReviewQuery["tier"]) => void
   setDecade: (decade: number | null) => void
   clearFilters: () => void
 }
 
-// The three filters as chip groups. Score and Release come first: they are short fixed lists, so
+// The three filters as chip groups. How they felt and Release come first: they are short fixed lists, so
 // they stay in view at the top of the sidebar, while Genre can run to twenty chips and goes last.
 // (Genre first pushed the other two below the fold of the sticky, internally scrolling panel.)
 // Each group is single-choice (radios with an "Any" chip): one genre at
 // a time reads simply ("their Horror reviews"), and every option listed is guaranteed to match at
 // least one review, because the backend sends only the genres and decades this member has.
-export function FilterGroups({ query, genres, decades, setGenre, setScore, setDecade }: ReviewFilterControls) {
+export function FilterGroups({ query, genres, decades, setGenre, setTier, setDecade }: ReviewFilterControls) {
   const genreName = useId()
-  const scoreName = useId()
+  const tierName = useId()
   const decadeName = useId()
   return (
     <div className="flex flex-col gap-7">
       <fieldset>
-        <legend className="text-link-sm text-ink">Score</legend>
+        <legend className="text-link-sm text-ink">How they felt</legend>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Chip type="radio" name={scoreName} checked={query.score === null} onChange={() => setScore(null)}>
-            Any score
+          <Chip type="radio" name={tierName} checked={query.tier === null} onChange={() => setTier(null)}>
+            Any
           </Chip>
-          {scoreBands.map((b) => (
-            <Chip key={b.value} type="radio" name={scoreName} checked={query.score === b.value} onChange={() => setScore(b.value)}>
-              <span className="tabular-nums">{b.label}</span>
-            </Chip>
-          ))}
+          {tierFilters.map((t) => {
+            const Icon = tierMeta(t.tier).icon
+            return (
+              <Chip key={t.value} type="radio" name={tierName} checked={query.tier === t.value} onChange={() => setTier(t.value)}>
+                <Icon className={cn("size-3.5", tierMeta(t.tier).text)} strokeWidth={2} aria-hidden="true" />
+                {t.label}
+              </Chip>
+            )
+          })}
         </div>
       </fieldset>
 
@@ -117,7 +123,7 @@ const removeChip =
 
 // Below lg the filter panel is collapsed, so the filters in force would be invisible. This row
 // keeps each one on screen and removable in one tap, so a short list always shows why it's short.
-export function ActiveReviewFilters({ query, setGenre, setScore, setDecade, clearFilters, activeFilterCount }: ReviewFilterControls) {
+export function ActiveReviewFilters({ query, setGenre, setTier, setDecade, clearFilters, activeFilterCount }: ReviewFilterControls) {
   if (activeFilterCount === 0) return null
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -127,9 +133,9 @@ export function ActiveReviewFilters({ query, setGenre, setScore, setDecade, clea
           <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
         </button>
       )}
-      {query.score && (
-        <button type="button" onClick={() => setScore(null)} className={removeChip} aria-label={`Remove score ${query.score} filter`}>
-          Score {query.score}
+      {query.tier && (
+        <button type="button" onClick={() => setTier(null)} className={removeChip} aria-label={`Remove ${tierLabelOf(query.tier)} filter`}>
+          {tierLabelOf(query.tier)}
           <X className="size-3.5" strokeWidth={2} aria-hidden="true" />
         </button>
       )}
@@ -144,4 +150,8 @@ export function ActiveReviewFilters({ query, setGenre, setScore, setDecade, clea
       </button>
     </div>
   )
+}
+
+function tierLabelOf(value: ProfileReviewQuery["tier"]): string {
+  return tierFilters.find((t) => t.value === value)?.label ?? ""
 }

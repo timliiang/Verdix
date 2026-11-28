@@ -35,21 +35,20 @@ public class ProfileController {
         return ResponseEntity.ok(profileService.getProfile(username));
     }
 
-    // GET /api/profiles/critic/reviews?sort=newest&genre=Drama&minRating=8&maxRating=10&decade=1990
+    // GET /api/profiles/critic/reviews?sort=newest&genre=Drama&tier=liked&decade=1990
     // Same sorts as "Your reviews" (MyReviewSort); every filter is optional.
     @GetMapping("/{username}/reviews")
     public ResponseEntity<Page<MyReviewResponse>> reviews(
             @PathVariable String username,
             @RequestParam(defaultValue = "rating-desc") String sort,
             @RequestParam(required = false) String genre,
-            @RequestParam(required = false) Integer minRating,
-            @RequestParam(required = false) Integer maxRating,
+            @RequestParam(required = false) String tier,
             @RequestParam(required = false) Integer decade,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         if (page < 0) throw new BadRequestException("page must be 0 or more");
         if (size < 1 || size > MAX_PAGE_SIZE) throw new BadRequestException("size must be between 1 and " + MAX_PAGE_SIZE);
-        ReviewFilter filter = ReviewFilter.of(genre, minRating, maxRating, decade);
+        ReviewFilter filter = ReviewFilter.of(genre, tier, decade);
         PageRequest pageable = PageRequest.of(page, size, MyReviewSort.fromParam(sort).sort());
         return ResponseEntity.ok(profileService.getReviews(username, filter, pageable));
     }

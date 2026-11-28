@@ -10,8 +10,9 @@ import type { MovieDetail, Provider, RatingSummary } from "../../lib/movieTypes"
 const countFormat = new Intl.NumberFormat()
 const reviewsLabel = (n: number) => `${countFormat.format(n)} ${n === 1 ? "review" : "reviews"}`
 
-// The Verdix score: the median of members' 1-10 scores (half rated it higher, half lower), so a
-// few extreme scores cannot swing it. The bars show the spread a single number hides.
+// The Verdix score: the median of members' 0-10 scores (half rated it higher, half lower), so a
+// few extreme scores cannot swing it. Each member's score comes from where the film sits in their
+// own ranked list. The bars show the spread a single number hides.
 export function RatingPanel({ rating, title }: { rating: RatingSummary; title: string }) {
   const { median, reviewCount, distribution } = rating
 
@@ -44,7 +45,7 @@ export function RatingPanel({ rating, title }: { rating: RatingSummary; title: s
   )
 }
 
-// Ten columns, one per score, scaled to the busiest score. No filled background track: an empty
+// Ten columns, one per whole score (8.4 counts toward 8), scaled to the busiest. No filled background track: an empty
 // column is just its baseline. Screen readers get the same numbers as a list.
 function Distribution({ distribution }: { distribution: number[] }) {
   const max = Math.max(1, ...distribution)
@@ -55,7 +56,7 @@ function Distribution({ distribution }: { distribution: number[] }) {
         {distribution.map((count, i) => (
           <li key={i} className="flex h-full flex-col justify-end">
             <span className="sr-only">
-              {i + 1} out of 10: {reviewsLabel(count)}
+              About {i + 1} out of 10: {reviewsLabel(count)}
             </span>
             <span
               aria-hidden="true"

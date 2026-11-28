@@ -3,7 +3,9 @@ package io.github.timliiang.profile;
 import io.github.timliiang.movie.Movie;
 import io.github.timliiang.movie.MovieRepository;
 import io.github.timliiang.movie.tmdb.TmdbClient;
-import io.github.timliiang.review.Review;
+import io.github.timliiang.review.ReviewFixtures;
+import io.github.timliiang.review.ReviewTier;
+import io.github.timliiang.review.ReviewWatchRepository;
 import io.github.timliiang.review.ReviewRepository;
 import io.github.timliiang.security.JwtProvider;
 import io.github.timliiang.user.User;
@@ -26,6 +28,7 @@ import java.io.ByteArrayOutputStream;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -44,6 +47,7 @@ class ProfileIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private MovieRepository movieRepository;
     @Autowired private ReviewRepository reviewRepository;
+    @Autowired private ReviewWatchRepository watchRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private JwtProvider jwtProvider;
 
@@ -53,14 +57,14 @@ class ProfileIntegrationTest {
     private String viewerToken;
     private Movie alien;
 
-    // The critic's reviews:
-    //   Alien       1979  9  Horror, Science Fiction
-    //   Brazil      1985  6  Comedy, Science Fiction
-    //   Heat        1995  8  Crime
+    // The critic's ranked list:
+    //   Alien       1979  LIKED #1  10.0  Horror, Science Fiction
+    //   Brazil      1985  FINE  #1   5.0  Comedy, Science Fiction
+    //   Heat        1995  LIKED #2   6.7  Crime
     // The viewer has none, and is who reads the critic's profile.
     @BeforeEach
     void setUp() {
-        reviewRepository.deleteAll();
+        ReviewFixtures.clear(watchRepository, reviewRepository);
         userRepository.deleteAll();
         movieRepository.deleteAll();
 
@@ -69,9 +73,9 @@ class ProfileIntegrationTest {
         alien = movie(348L, "Alien", 1979, "Horror", "Science Fiction");
         Movie brazil = movie(68L, "Brazil", 1985, "Comedy", "Science Fiction");
         Movie heat = movie(949L, "Heat", 1995, "Crime");
-        review(critic, alien, 9);
-        review(critic, brazil, 6);
-        review(critic, heat, 8);
+        review(critic, alien, ReviewTier.LIKED, 0, 10.0);
+        review(critic, brazil, ReviewTier.FINE, 0, 5.0);
+        review(critic, heat, ReviewTier.LIKED, 1, 6.7);
 
         criticToken = "Bearer " + jwtProvider.generateToken("critic");
         viewerToken = "Bearer " + jwtProvider.generateToken("viewer");
@@ -97,7 +101,7 @@ class ProfileIntegrationTest {
                 .andExpect(jsonPath("$.email").doesNotExist())
                 .andExpect(jsonPath("$.id").doesNotExist())
                 .andExpect(jsonPath("$.stats.reviewCount").value(3))
-                .andExpect(jsonPath("$.stats.averageRating").value(23.0 / 3))
+                .andExpect(jsonPath("$.stats.averageRating", closeTo(21.7 / 3, 1e-9)))
                 .andExpect(jsonPath("$.stats.topGenre").value("Science Fiction"))
                 .andExpect(jsonPath("$.favourite").doesNotExist())
                 .andExpect(jsonPath("$.genres[*].genre", contains("Comedy", "Crime", "Horror", "Science Fiction")))
@@ -114,19 +118,20 @@ class ProfileIntegrationTest {
     }
 
     @Test
-    void reviews_filterByGenreScoreAndDecade() throws Exception {
+    void reviews_filterByGenreTierAndDecade() throws Exception {
         expectTitles("", "Alien", "Heat", "Brazil");
         expectTitles("genre=Science Fiction", "Alien", "Brazil");
-        expectTitles("minRating=8&maxRating=10", "Alien", "Heat");
+        expectTitles("tier=liked", "Alien", "Heat");
+        expectTitles("tier=FINE", "Brazil");
+        expectTitles("tier=disliked");
         expectTitles("decade=1980", "Brazil");
-        expectTitles("genre=Science Fiction&minRating=7", "Alien");
+        expectTitles("genre=Science Fiction&tier=LIKED", "Alien");
         expectTitles("genre=Crime&decade=1970");
     }
 
     @Test
     void reviews_badFilters_are400() throws Exception {
-        expectBadRequest("minRating=0");
-        expectBadRequest("minRating=9&maxRating=3");
+        expectBadRequest("tier=loved");
         expectBadRequest("decade=1995");
         expectBadRequest("sort=userId");
     }
@@ -144,7 +149,7 @@ class ProfileIntegrationTest {
                 .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/profiles/critic").header("Authorization", viewerToken))
                 .andExpect(jsonPath("$.favourite.title").value("Alien"))
-                .andExpect(jsonPath("$.favourite.rating").value(9));
+                .andExpect(jsonPath("$.favourite.score").value(10.0));
     }
 
     @Test
@@ -224,12 +229,7 @@ class ProfileIntegrationTest {
         return movieRepository.save(m);
     }
 
-    private void review(User user, Movie movie, int rating) {
-        Review r = new Review();
-        r.setUserId(user.getId());
-        r.setMovieId(movie.getId());
-        r.setRating(rating);
-        r.setReviewText("");
-        reviewRepository.save(r);
+    private void review(User user, Movie movie, ReviewTier tier, int position, double score) {
+        ReviewFixtures.save(reviewRepository, watchRepository, user.getId(), movie.getId(), tier, position, score, "", null);
     }
 }

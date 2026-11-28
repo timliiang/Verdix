@@ -15,7 +15,7 @@ import { myReviewSorts } from "../api/reviewApi"
 const countFormat = new Intl.NumberFormat()
 
 // /reviews, signed-in only (inside ProtectedRoute in App.tsx; the API also refuses without a token).
-// The member's reviews as a list, highest rated first by default, re-sortable from the sidebar (lg)
+// The member's ranked list, favourite first by default, re-sortable from the sidebar (lg)
 // or the select above the list (smaller screens). Same frame as /movies: themed root, ambient glow,
 // HomeNav, HomeFooter.
 export default function MyReviewsPage() {
@@ -99,7 +99,7 @@ export default function MyReviewsPage() {
               <StatusPanel
                 icon={<MessageSquareText className="size-10 text-slate" strokeWidth={1.5} aria-hidden="true" />}
                 title="No reviews yet"
-                body="Find a film you've seen and rate it. Your reviews collect here, best first."
+                body="Find a film you've seen and rank it. Your list builds here, favourite first."
                 action={
                   <Link to="/movies" className={buttonClass("primary")}>
                     Browse Films
@@ -117,7 +117,9 @@ export default function MyReviewsPage() {
                 >
                   {reviews.map((r, i) => (
                     <li key={r.id}>
-                      <MyReviewCard review={r} eager={i < 3} />
+                      {/* Numbered only in ranked order: #3 means "your third favourite", which no
+                          other sort can say. */}
+                      <MyReviewCard review={r} eager={i < 3} rank={sort === "rating-desc" ? i + 1 : undefined} />
                     </li>
                   ))}
                 </ol>

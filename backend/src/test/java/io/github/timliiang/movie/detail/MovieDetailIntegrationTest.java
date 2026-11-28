@@ -4,7 +4,9 @@ import io.github.timliiang.common.config.CacheConfig;
 import io.github.timliiang.movie.Movie;
 import io.github.timliiang.movie.MovieRepository;
 import io.github.timliiang.movie.tmdb.TmdbClient;
-import io.github.timliiang.review.Review;
+import io.github.timliiang.review.ReviewFixtures;
+import io.github.timliiang.review.ReviewTier;
+import io.github.timliiang.review.ReviewWatchRepository;
 import io.github.timliiang.review.ReviewRepository;
 import io.github.timliiang.user.User;
 import io.github.timliiang.user.UserRepository;
@@ -39,6 +41,7 @@ class MovieDetailIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private MovieRepository movieRepository;
     @Autowired private ReviewRepository reviewRepository;
+    @Autowired private ReviewWatchRepository watchRepository;
     @Autowired private UserRepository userRepository;
     @Autowired private CacheManager cacheManager;
 
@@ -46,7 +49,7 @@ class MovieDetailIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        reviewRepository.deleteAll();
+        ReviewFixtures.clear(watchRepository, reviewRepository);
         movieRepository.deleteAll();
         userRepository.deleteAll();
         Objects.requireNonNull(cacheManager.getCache(CacheConfig.MOVIE_DETAIL)).clear();
@@ -76,31 +79,31 @@ class MovieDetailIntegrationTest {
         movie = movieRepository.save(movie);
 
         // Two members, one review each: a member can review a film only once (uk_reviews_user_movie).
-        for (int score : List.of(9, 6)) {
+        for (double score : List.of(9.2, 5.9)) {
             User user = new User();
-            user.setUsername(score == 9 ? "marlasinger" : "tylerdurden");
+            user.setUsername(score > 9 ? "marlasinger" : "tylerdurden");
             user.setEmail(user.getUsername() + "@example.com");
             user.setPassword("x");
             user = userRepository.save(user);
 
-            Review r = new Review();
-            r.setUserId(user.getId());
-            r.setMovieId(movie.getId());
-            r.setRating(score);
-            r.setReviewText("Score " + score);
-            r.setWatchedDate(LocalDate.of(2026, 11, 1));
-            reviewRepository.save(r);
+            ReviewTier tier = score > 9 ? ReviewTier.LIKED : ReviewTier.FINE;
+            ReviewFixtures.save(reviewRepository, watchRepository, user.getId(), movie.getId(), tier, 0, score,
+                    "Score " + score, LocalDate.of(2026, 11, 1), "funny");
         }
 
         mockMvc.perform(get("/api/movies/550/details"))
                 .andExpect(jsonPath("$.rating.reviewCount").value(2))
-                .andExpect(jsonPath("$.rating.median").value(7.5))
-                .andExpect(jsonPath("$.rating.distribution[8]").value(1));
+                                // (9.2 + 5.9) / 2 = 7.55, rounded half up.
+                .andExpect(jsonPath("$.rating.median").value(7.6))
+                .andExpect(jsonPath("$.rating.distribution[8]").value(1))
+                .andExpect(jsonPath("$.rating.distribution[5]").value(1));
         mockMvc.perform(get("/api/movies/550/reviews"))
                 .andExpect(jsonPath("$.content.length()").value(2))
                 // Both rows can share a createdAt, so the newest-first order between them isn't fixed.
                 .andExpect(jsonPath("$.content[*].username", hasItem("marlasinger")))
-                .andExpect(jsonPath("$.content[0].email").doesNotExist());
+                .andExpect(jsonPath("$.content[0].email").doesNotExist())
+                .andExpect(jsonPath("$.content[0].tags[0]").value("funny"))
+                .andExpect(jsonPath("$.content[0].watchCount").value(1));
     }
 
     @Test

@@ -3,7 +3,9 @@ package io.github.timliiang.settings;
 import io.github.timliiang.movie.Movie;
 import io.github.timliiang.movie.MovieRepository;
 import io.github.timliiang.movie.tmdb.TmdbClient;
-import io.github.timliiang.review.Review;
+import io.github.timliiang.review.ReviewFixtures;
+import io.github.timliiang.review.ReviewTier;
+import io.github.timliiang.review.ReviewWatchRepository;
 import io.github.timliiang.review.ReviewRepository;
 import io.github.timliiang.security.JwtProvider;
 import io.github.timliiang.user.User;
@@ -41,6 +43,7 @@ class SettingsIntegrationTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private UserRepository userRepository;
     @Autowired private ReviewRepository reviewRepository;
+    @Autowired private ReviewWatchRepository watchRepository;
     @Autowired private MovieRepository movieRepository;
     @Autowired private JwtProvider jwtProvider;
     @Autowired private BCryptPasswordEncoder passwordEncoder;
@@ -52,7 +55,7 @@ class SettingsIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        reviewRepository.deleteAll();
+        ReviewFixtures.clear(watchRepository, reviewRepository);
         userRepository.deleteAll();
         movieRepository.deleteAll();
         User critic = user("critic", "critic@example.com");
@@ -61,12 +64,8 @@ class SettingsIntegrationTest {
         alien.setTmdbId(348L);
         alien.setTitle("Alien");
         alien = movieRepository.save(alien);
-        Review r = new Review();
-        r.setUserId(critic.getId());
-        r.setMovieId(alien.getId());
-        r.setRating(9);
-        r.setReviewText("");
-        reviewRepository.save(r);
+        ReviewFixtures.save(reviewRepository, watchRepository, critic.getId(), alien.getId(),
+                ReviewTier.LIKED, 0, 8.4, "", null);
 
         me = "Bearer " + jwtProvider.generateToken("critic");
         other = "Bearer " + jwtProvider.generateToken("viewer");
@@ -165,7 +164,7 @@ class SettingsIntegrationTest {
         // Signed out, and signed in as someone else: anonymous.
         mockMvc.perform(get("/api/movies/348/reviews"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].rating").value(9))
+                .andExpect(jsonPath("$.content[0].score").value(8.4))
                 .andExpect(jsonPath("$.content[0].username").doesNotExist());
         mockMvc.perform(get("/api/movies/348/reviews").header("Authorization", other))
                 .andExpect(jsonPath("$.content[0].username").doesNotExist());
@@ -180,7 +179,8 @@ class SettingsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", containsString("attachment")))
                 .andExpect(jsonPath("$.account.email").value("critic@example.com"))
-                .andExpect(jsonPath("$.reviews[0].title").value("Alien"))
+                .andExpect(jsonPath("$.reviews[0].review.title").value("Alien"))
+                .andExpect(jsonPath("$.reviews[0].watches[0].viewingNumber").value(1))
                 .andExpect(content().string(not(containsString("$2a$"))));
     }
 
@@ -194,6 +194,7 @@ class SettingsIntegrationTest {
                 .andExpect(status().isNoContent());
         assertThat(userRepository.findByUsername("critic")).isEmpty();
         assertThat(reviewRepository.count()).isZero();
+        assertThat(watchRepository.count()).isZero();
         assertThat(movieRepository.count()).isEqualTo(1);
     }
 

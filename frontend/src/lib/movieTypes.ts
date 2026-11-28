@@ -1,3 +1,4 @@
+import type { ReviewTier } from "./reviewOptions"
 import type { CatalogMovie, Genre } from "./catalogTypes"
 
 // Shapes for the film page (/movies/:tmdbId). They mirror GET /api/movies/{tmdbId}/details and
@@ -63,9 +64,9 @@ export interface WatchOptions {
 
 export interface RatingSummary {
   reviewCount: number
-  // The median of the 1-10 scores; null until the film has a review.
+  // The median of the 0.0-10.0 scores, one decimal; null until the film has a review.
   median: number | null
-  // distribution[i] = reviews that scored i + 1. Always 10 entries.
+  // distribution[i] = reviews that scored about i + 1 (rounded; 0.0-0.4 counts as 1). Always 10.
   distribution: number[]
 }
 
@@ -98,10 +99,15 @@ export interface MovieReview {
   username: string | null
   displayName: string | null
   userImageUrl: string | null
-  rating: number
+  tier: ReviewTier
+  score: number
+  // The latest watch's words, date, platform and tags. Never who they watched with: that's private.
   reviewText: string
   // ISO date
   watchedDate: string | null
+  platform: string | null
+  tags: string[]
+  watchCount: number
   // ISO local date-time
   createdAt: string
 }

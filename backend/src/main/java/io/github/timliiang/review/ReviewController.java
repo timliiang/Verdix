@@ -1,8 +1,10 @@
 package io.github.timliiang.review;
 
 import io.github.timliiang.review.dto.ReviewCreateRequest;
+import io.github.timliiang.review.dto.ReviewDetailResponse;
 import io.github.timliiang.review.dto.ReviewResponse;
-import io.github.timliiang.review.dto.ReviewUpdateRequest;
+import io.github.timliiang.review.dto.RewatchRequest;
+import io.github.timliiang.review.dto.WatchInput;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -18,10 +20,13 @@ public class ReviewController {
     @Autowired
     private ReviewService reviewService;
 
+    // Every write answers with the member's full review (ReviewDetailResponse): the new score and
+    // rank are computed here, so the page shows them without asking again. All signed-in only (not
+    // in SecurityConfig's permitAll list); the author always comes from the token.
     @PostMapping()
-    public ResponseEntity<ReviewResponse> create(
+    public ResponseEntity<ReviewDetailResponse> create(
             @Valid @RequestBody ReviewCreateRequest request) {
-        ReviewResponse response = reviewService.createReview(request);
+        ReviewDetailResponse response = reviewService.createReview(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -36,18 +41,28 @@ public class ReviewController {
     // "mine" needs a token to know who is asking. 200 with the review, or 204 No Content when the
     // member hasn't reviewed the film: not having a review is a normal state, not a 404.
     @GetMapping("/mine")
-    public ResponseEntity<ReviewResponse> getMine(@RequestParam Long tmdbId) {
+    public ResponseEntity<ReviewDetailResponse> getMine(@RequestParam Long tmdbId) {
         return reviewService.findMine(tmdbId)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
+    // Edit: the latest watch's details. The rank never changes here.
     @PutMapping("/{id}")
-    public ResponseEntity<ReviewResponse> updateReview(
+    public ResponseEntity<ReviewDetailResponse> updateReview(
             @PathVariable Long id,
-            @Valid @RequestBody ReviewUpdateRequest request) {
-        ReviewResponse response = reviewService.updateReview(id, request);
+            @Valid @RequestBody WatchInput request) {
+        ReviewDetailResponse response = reviewService.updateReview(id, request);
         return ResponseEntity.ok(response);
+    }
+
+    // Re-review: a new watch, and the film re-ranked. POST, not PUT: each call adds a watch, so
+    // repeating it is not idempotent (two calls are two rewatches).
+    @PostMapping("/{id}/rewatch")
+    public ResponseEntity<ReviewDetailResponse> rewatch(
+            @PathVariable Long id,
+            @Valid @RequestBody RewatchRequest request) {
+        return ResponseEntity.ok(reviewService.rewatch(id, request));
     }
 
     @DeleteMapping("/{id}")

@@ -187,7 +187,7 @@ function FavouriteFilm({ profile, isOwn, onClear, clearing }: { profile: Profile
           </Link>
           {fav.releaseYear && <span className="font-normal text-slate"> ({fav.releaseYear})</span>}
         </p>
-        <ScoreNumeral score={fav.rating} size="sm" tone="accent" digits={0} />
+        <ScoreNumeral score={fav.score} size="sm" tone={fav.tier} />
         {fav.reviewText && <p className="line-clamp-3 break-words text-pretty text-meta text-graphite">{fav.reviewText}</p>}
         {isOwn && (
           <button
