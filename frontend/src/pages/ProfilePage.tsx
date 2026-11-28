@@ -332,7 +332,7 @@ function ReviewList({
       <StatusPanel
         icon={<Clapperboard className="size-10 text-slate" strokeWidth={1.5} aria-hidden="true" />}
         title="No reviews match these filters"
-        body="Try a different genre, score or decade, or clear the filters to see every review."
+        body="Try a different genre, feeling or decade, or clear the filters to see every review."
         action={
           <button type="button" onClick={onClearFilters} className={buttonClass("primary")}>
             Clear Filters

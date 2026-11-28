@@ -20,23 +20,24 @@ export interface FilterControls {
 // behaviour (Space toggles, arrows move between radios) and the whole chip is the hit target.
 // Selected chips also show a check, so the state is not carried by colour alone.
 // Exported for the profile page's review filters.
-export function Chip({ type, name, checked, onChange, children }: {
+export function Chip({ type, name, checked, onChange, disabled, children }: {
   type: "checkbox" | "radio"
   name: string
   checked: boolean
   onChange: () => void
+  disabled?: boolean
   children: ReactNode
 }) {
   return (
     // relative: sr-only makes the input position:absolute, so without a positioned label it would sit at
     // the corner of the nearest positioned ancestor (the sticky sidebar), and focusing it would scroll
     // the page there instead of to the chip.
-    <label className="relative cursor-pointer">
-      <input type={type} name={name} checked={checked} onChange={onChange} className="peer sr-only" />
+    <label className={cn("relative", disabled ? "cursor-not-allowed" : "cursor-pointer")}>
+      <input type={type} name={name} checked={checked} onChange={onChange} disabled={disabled} className="peer sr-only" />
       <span
         className={cn(
           "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-meta transition-colors",
-          "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-highlight",
+          "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-highlight peer-disabled:opacity-45",
           checked
             ? "border-action/60 bg-action/15 text-highlight"
             : "border-hairline-soft text-graphite hover:border-ink/25 hover:text-ink",

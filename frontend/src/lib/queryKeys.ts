@@ -15,7 +15,16 @@ export const myReviewKeys = {
     list: (username: string, sort: string) => ['my-reviews', username, sort] as const,
 };
 
+// One tier of the signed-in member's ranked list, for the head-to-heads. Every review write changes
+// some tier, so writes invalidate the whole prefix.
+export const rankingKeys = {
+    all: ['ranking'] as const,
+    tier: (username: string, tier: string) => ['ranking', username, tier] as const,
+};
+
 export const movieKeys = {
+    // Every film at once: a review write can rescore other films in the member's tier.
+    everyFilm: ['movie'] as const,
     all: (tmdbId: number) => ['movie', tmdbId] as const,
     details: (tmdbId: number, region: string) => ['movie', tmdbId, 'details', region] as const,
     reviews: (tmdbId: number) => ['movie', tmdbId, 'reviews'] as const,

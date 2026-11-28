@@ -11,13 +11,17 @@ const tones = {
   dark: { value: "text-on-action", scale: "text-ash" },
   // The accent as text: ink in DESIGN.md, amber on the light home theme, yellow on dark surfaces.
   accent: { value: "text-highlight", scale: "text-stone" },
+  // A member's own score, in the colour of the tier it came from (lib/reviewOptions.ts).
+  LIKED: { value: "text-tier-liked", scale: "text-stone" },
+  FINE: { value: "text-tier-fine", scale: "text-stone" },
+  DISLIKED: { value: "text-tier-disliked", scale: "text-stone" },
 } as const
 
 interface ScoreNumeralProps {
   score: number
   size?: keyof typeof sizes
   tone?: keyof typeof tones
-  // 1 for averages and medians (7.5); 0 for a single member's whole-number score.
+  // 1 for every Verdix score (8.4); 0 only where a whole number is meant.
   digits?: 0 | 1
   className?: string
 }

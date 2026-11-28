@@ -40,3 +40,6 @@ out/
 
 # Uploaded profile pictures (AvatarStorage); member data, never committed.
 uploads/
+
+# Local database dumps (contain emails and password hashes): never commit.
+db/backups/

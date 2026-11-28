@@ -43,6 +43,13 @@
   /* The accent used as text or an icon. Monochrome in DESIGN.md; the home themes split it from
      action because yellow works as a button fill on light pages but fails as text (1.6:1). */
   --color-highlight: #030303;
+  /* The three review tiers (lib/reviewOptions.ts): liked green, fine yellow, didn't-like red. Used as
+     text and icons, so each is >= 4.5:1 on its theme's canvas; as fills they take an opacity
+     (bg-tier-liked/15). Yellow can't be text on white (1.6:1), so light themes use a deep amber
+     and keep the yellow for dark ones. */
+  --color-tier-liked: oklch(0.5 0.13 150);
+  --color-tier-fine: oklch(0.52 0.11 75);
+  --color-tier-disliked: oklch(0.52 0.18 27);
 
   --text-display: 3rem;
   --text-display--line-height: 1;
@@ -170,6 +177,9 @@
   --color-canvas-warm: oklch(0.18 0.007 265);
   --color-scrim: oklch(0.14 0.006 265);
   --color-footer: oklch(0.13 0.006 265);
+  --color-tier-liked: oklch(0.78 0.17 150);
+  --color-tier-fine: oklch(0.86 0.16 92);
+  --color-tier-disliked: oklch(0.72 0.17 25);
 }
 
 /* The document paints the page canvas (the page root stays transparent), so overscroll, short pages

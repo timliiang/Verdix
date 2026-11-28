@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { createReview, deleteReview, updateReview, type ReviewInput } from "../../api/reviewApi"
+import { createReview, deleteReview, rewatchReview, updateReview, type Placement, type WatchInput } from "../../api/reviewApi"
 import { parseApiError, type ApiError, type ApiErrorKind } from "../../api/apiError"
-import { movieKeys, myReviewKeys } from "../../lib/queryKeys"
+import { movieKeys, myReviewKeys, profileKeys, rankingKeys } from "../../lib/queryKeys"
 
 // Review writes, pessimistic: nothing on screen changes until the server has accepted the write.
 // The server can genuinely refuse (validation, someone else's review, a review already deleted),
@@ -14,28 +14,41 @@ import { movieKeys, myReviewKeys } from "../../lib/queryKeys"
 // Writes are never retried automatically (queryClient.ts). The error is parsed once here, so
 // components get copy that fits the action and a kind to branch on.
 
-function useInvalidateFilm(tmdbId: number) {
+function useInvalidateFilm() {
   const queryClient = useQueryClient()
-  // The film's score and reviews, and the member's own list on /reviews (marked stale; it refetches
-  // when next shown, so a review edited on a film page is current when they open Your reviews).
+  // Ranking one film rescores its whole tier (a new favourite pushes the others' scores down), so
+  // a write can change other films' Verdix scores too, not just this one's. Hence the broad
+  // prefixes: every film (['movie']), the ranked lists, "Your reviews" and profiles. Only queries
+  // on screen refetch now; the rest are marked stale and refetch when next shown, so this costs a
+  // request or two, not one per cached film. No separate movieKeys.all(tmdbId): ['movie'] already
+  // covers it, and a second overlapping invalidation would cancel and restart its refetch.
   return () =>
     Promise.all([
-      queryClient.invalidateQueries({ queryKey: movieKeys.all(tmdbId) }),
+      queryClient.invalidateQueries({ queryKey: movieKeys.everyFilm }),
+      queryClient.invalidateQueries({ queryKey: rankingKeys.all }),
       queryClient.invalidateQueries({ queryKey: myReviewKeys.all }),
+      queryClient.invalidateQueries({ queryKey: profileKeys.all }),
     ])
 }
 
+// Create and rewatch nest the watch fields, so their @Valid errors arrive keyed "watch.reviewText";
+// edit sends them bare ("reviewText"). One spelling for the form: the path prefix is dropped.
+function withoutWatchPrefix(error: ApiError): ApiError {
+  const fieldErrors = Object.fromEntries(Object.entries(error.fieldErrors).map(([k, v]) => [k.replace(/^watch\./, ""), v]))
+  return { ...error, fieldErrors }
+}
+
 function withParsedError<T extends { error: unknown }>(mutation: T, overrides: Partial<Record<ApiErrorKind, string>>) {
-  const parseError = (err: unknown): ApiError => parseApiError(err, overrides)
+  const parseError = (err: unknown): ApiError => withoutWatchPrefix(parseApiError(err, overrides))
   const error: ApiError | null = mutation.error ? parseError(mutation.error) : null
   // parseError too, for per-call onError callbacks (the toast) to word errors the same way.
   return { ...mutation, error, parseError }
 }
 
 export function useCreateReview(tmdbId: number) {
-  const invalidate = useInvalidateFilm(tmdbId)
+  const invalidate = useInvalidateFilm()
   const mutation = useMutation({
-    mutationFn: (input: ReviewInput) => createReview(tmdbId, input),
+    mutationFn: ({ placement, watch }: { placement: Placement; watch: WatchInput }) => createReview(tmdbId, placement, watch),
     onSuccess: invalidate,
     // 409: they already reviewed it (another tab, a double-click). Refresh so the page swaps
     // "Rate This Film" for "Edit Your Review".
@@ -49,10 +62,10 @@ export function useCreateReview(tmdbId: number) {
   })
 }
 
-export function useUpdateReview(tmdbId: number) {
-  const invalidate = useInvalidateFilm(tmdbId)
+export function useUpdateReview() {
+  const invalidate = useInvalidateFilm()
   const mutation = useMutation({
-    mutationFn: ({ reviewId, input }: { reviewId: number; input: ReviewInput }) => updateReview(reviewId, input),
+    mutationFn: ({ reviewId, watch }: { reviewId: number; watch: WatchInput }) => updateReview(reviewId, watch),
     onSuccess: invalidate,
     // A 404 means it was deleted elsewhere (another tab): refresh so the stale card disappears.
     onError: (err) => (parseApiError(err).kind === "not-found" ? invalidate() : undefined),
@@ -65,8 +78,25 @@ export function useUpdateReview(tmdbId: number) {
   })
 }
 
-export function useDeleteReview(tmdbId: number) {
-  const invalidate = useInvalidateFilm(tmdbId)
+// Re-review: a new watch and a new place in the list.
+export function useRewatchReview() {
+  const invalidate = useInvalidateFilm()
+  const mutation = useMutation({
+    mutationFn: ({ reviewId, placement, watch }: { reviewId: number; placement: Placement; watch: WatchInput }) =>
+      rewatchReview(reviewId, placement, watch),
+    onSuccess: invalidate,
+    onError: (err) => (parseApiError(err).kind === "not-found" ? invalidate() : undefined),
+  })
+  return withParsedError(mutation, {
+    forbidden: "You can only re-review your own reviews.",
+    "not-found": "This review was deleted, so it can't be re-reviewed.",
+    unauthorized: "Your session ended. Sign in again to save your re-review.",
+    server: "Your re-review couldn't be saved. Try again in a moment.",
+  })
+}
+
+export function useDeleteReview() {
+  const invalidate = useInvalidateFilm()
   const mutation = useMutation({
     mutationFn: (reviewId: number) => deleteReview(reviewId),
     onSuccess: invalidate,

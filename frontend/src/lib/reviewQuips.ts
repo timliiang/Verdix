@@ -24,6 +24,12 @@ const UPDATED: Quip[] = [
   { title: "Second opinion, same critic.", body: "Your review is updated." },
 ]
 
+const REWATCHED: Quip[] = [
+  { title: "Back for the sequel.", body: "Your re-review is saved and the film is re-ranked." },
+  { title: "Rewind, replay, re-rank.", body: "Your new watch is logged." },
+  { title: "Same film, new verdict.", body: "Your re-review is in, and your list is reshuffled." },
+]
+
 const DELETED: Quip[] = [
   { title: "Left on the cutting room floor.", body: "Your review is deleted." },
   { title: "Fade to black.", body: "Your review is gone, and the score has been recalculated." },
@@ -43,6 +49,7 @@ function pick<T>(list: readonly T[]): T {
 export const reviewQuips = {
   created: () => pick(CREATED),
   updated: () => pick(UPDATED),
+  rewatched: () => pick(REWATCHED),
   deleted: () => pick(DELETED),
   failed: (error: ApiError): Quip => ({
     // A second review of the same film gets its own joke; everything else a random flop.

@@ -2,8 +2,9 @@ package io.github.timliiang.settings;
 
 import io.github.timliiang.common.exception.FieldValidationException;
 import io.github.timliiang.review.MyReviewSort;
-import io.github.timliiang.review.ReviewFilter;
 import io.github.timliiang.review.ReviewRepository;
+import io.github.timliiang.review.ReviewWatchRepository;
+import io.github.timliiang.review.dto.WatchResponse;
 import io.github.timliiang.review.dto.MyReviewResponse;
 import io.github.timliiang.security.AuthService;
 import io.github.timliiang.settings.dto.AccountUpdateRequest;
@@ -39,6 +40,7 @@ public class SettingsService {
 
     private final UserRepository userRepository;
     private final ReviewRepository reviewRepository;
+    private final ReviewWatchRepository watchRepository;
     private final AuthService authService;
     private final BCryptPasswordEncoder passwordEncoder;
     private final AvatarStorage avatarStorage;
@@ -96,9 +98,17 @@ public class SettingsService {
     @Transactional(readOnly = true)
     public Map<String, Object> export() {
         User user = currentUser();
-        List<MyReviewResponse> reviews = reviewRepository.findWithFilm(user.getId(), null,
-                ReviewFilter.MIN_SCORE, ReviewFilter.MAX_SCORE, null, null,
+        List<MyReviewResponse> latest = reviewRepository.findWithFilm(user.getId(), null, null, null, null,
                 Pageable.unpaged(MyReviewSort.NEWEST.sort())).getContent();
+        // Each review with every watch they logged, newest first: the list rows only carry the
+        // latest. One query per review is fine for an export, which a member runs rarely.
+        List<Map<String, Object>> reviews = latest.stream().map(r -> {
+            Map<String, Object> entry = new LinkedHashMap<>();
+            entry.put("review", r);
+            entry.put("watches", watchRepository.findByReviewIdOrderByViewingNumberDesc(r.id()).stream()
+                    .map(WatchResponse::from).toList());
+            return entry;
+        }).toList();
 
         Map<String, Object> account = new LinkedHashMap<>();
         account.put("username", user.getUsername());
@@ -130,6 +140,8 @@ public class SettingsService {
         User user = currentUser();
         checkPassword(user, password, "password");
         String photo = user.getImageUrl();
+        // Watches first: their delete finds them through the review rows.
+        watchRepository.deleteAllOfUser(user.getId());
         reviewRepository.deleteAllOfUser(user.getId());
         userRepository.delete(user);
         return photo;

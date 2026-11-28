@@ -1,6 +1,7 @@
 import api from "./axios"
 import type { MyReview, MyReviewPage, MyReviewSort } from "./reviewApi"
 import type { UserResponse } from "../types/User"
+import { tiers, type ReviewTier } from "../lib/reviewOptions"
 
 // Member profiles (backend ProfileController + MyProfileController). Every call needs a token:
 // profiles are signed-in only, like the /u/:username route that shows them.
@@ -38,26 +39,22 @@ export interface Profile {
 
 // --- Review filters, as the URL and the API spell them ---
 
-// Score bands rather than two free sliders: four clear choices cover how people actually filter
-// ("what did they love?"), and each is one tap. The API takes a plain min/max, so a custom range
-// could be added later without a backend change.
-export const scoreBands = [
-  { value: "9-10", label: "9-10", min: 9, max: 10 },
-  { value: "7-8", label: "7-8", min: 7, max: 8 },
-  { value: "5-6", label: "5-6", min: 5, max: 6 },
-  { value: "1-4", label: "1-4", min: 1, max: 4 },
-] as const
+// By tier rather than by score range: scores are one-decimal and come from rank, so whole-number
+// bands would leave gaps (8.5 is in neither 7-8 nor 9-10), and "what did they love?" is exactly
+// what a tier already answers. The URL spells them in lower case (?tier=liked); the API accepts
+// either case.
+export const tierFilters = tiers.map((t) => ({ value: t.value.toLowerCase() as Lowercase<ReviewTier>, label: t.short, tier: t.value }))
 
-export type ScoreBand = (typeof scoreBands)[number]["value"]
+export type TierFilter = Lowercase<ReviewTier>
 
-export function isScoreBand(value: string | null): value is ScoreBand {
-  return scoreBands.some((b) => b.value === value)
+export function isTierFilter(value: string | null): value is TierFilter {
+  return tierFilters.some((t) => t.value === value)
 }
 
 export interface ProfileReviewQuery {
   sort: MyReviewSort
   genre: string | null
-  score: ScoreBand | null
+  tier: TierFilter | null
   // First year of a decade (1990), or null for any.
   decade: number | null
 }
@@ -73,13 +70,11 @@ export async function fetchProfile(username: string, signal?: AbortSignal): Prom
 // GET /api/profiles/{username}/reviews. Filters left out of the params when unset, so the request
 // (and the server's defaults) stay the same as an unfiltered list.
 export async function fetchProfileReviews(username: string, q: ProfileReviewQuery, page: number, signal?: AbortSignal): Promise<MyReviewPage> {
-  const band = scoreBands.find((b) => b.value === q.score)
   const { data } = await api.get<MyReviewPage>(`/api/profiles/${encodeURIComponent(username)}/reviews`, {
     params: {
       sort: q.sort,
       genre: q.genre ?? undefined,
-      minRating: band?.min,
-      maxRating: band?.max,
+      tier: q.tier ?? undefined,
       decade: q.decade ?? undefined,
       page,
       size: PROFILE_REVIEWS_PAGE_SIZE,

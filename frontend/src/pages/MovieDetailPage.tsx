@@ -156,7 +156,7 @@ function MovieContent({ movie, region }: { movie: MovieDetail; region: string })
         // Solid only when there is no trailer button to be the hero's main action.
         reviewAction={<ReviewAction editor={reviewEditor} primary={movie.videos.length === 0} />}
       />
-      <ReviewEditorLayer editor={reviewEditor} tmdbId={movie.tmdbId} title={movie.title} releaseDate={movie.releaseDate} />
+      <ReviewEditorLayer editor={reviewEditor} tmdbId={movie.tmdbId} title={movie.title} releaseDate={movie.releaseDate} posterPath={movie.posterPath} />
 
       {/* Two columns from lg: the film itself on the left, the score and where-to-watch on the
           right (sticky, so they stay in reach while reading). One column below lg, sidebar first

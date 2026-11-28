@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom"
-import { Loader2, MessageSquareText, RotateCw, SquarePen, Trash2, UserRound } from "lucide-react"
+import { History, Loader2, MessageSquareText, Repeat, RotateCw, SquarePen, Trash2, UserRound } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { Avatar } from "../profile/Avatar"
 import { Section } from "./Section"
@@ -7,11 +7,13 @@ import { buttonClass } from "../ui/buttonClass"
 import { FormError } from "../ui/FormError"
 import { ScoreNumeral } from "../ui/ScoreNumeral"
 import { useAuth } from "../../context/AuthContext"
-import { formatReleaseDate } from "../../lib/format"
+import { TagList, TierLabel, WatchFacts } from "../ranking/WatchMeta"
+import { watchFacts } from "../ranking/watchFacts"
 import { parseApiError } from "../../api/apiError"
 import { useMovieReviews } from "./useMovieDetail"
 import type { ReviewEditor } from "./useReviewEditor"
 import type { MovieReview } from "../../lib/movieTypes"
+import type { SavedReview } from "../../api/reviewApi"
 
 const countFormat = new Intl.NumberFormat()
 
@@ -20,8 +22,8 @@ const countFormat = new Intl.NumberFormat()
 // first page, a retry note under the list for a failed "Show More".
 //
 // Writing a review starts at the top of the page (the hero's ReviewAction). Here, the member's own
-// card offers Edit and Delete; both go through the page's shared ReviewEditor, which owns the
-// popups and toasts (ReviewEditorLayer).
+// card offers Edit, Re-review and Delete, and their earlier watches; all go through the page's
+// shared ReviewEditor, which owns the popups and toasts (ReviewEditorLayer).
 export function ReviewsSection({ tmdbId, title, reviewCount, editor }: { tmdbId: number; title: string; reviewCount: number; editor: ReviewEditor }) {
   const { query, reviews, total } = useMovieReviews(tmdbId, reviewCount)
   const { username } = useAuth()
@@ -73,9 +75,12 @@ export function ReviewsSection({ tmdbId, title, reviewCount, editor }: { tmdbId:
               <li key={r.id}>
                 <ReviewCard
                   review={r}
+                  // The full version of their own review (watch history, who with), from /mine.
+                  mine={username !== null && r.username === username && editor.mine.review?.id === r.id ? editor.mine.review : null}
                   isOwn={username !== null && r.username === username}
                   signedIn={username !== null}
-                  onEdit={editor.mine.review ? editor.open : undefined}
+                  onEdit={() => editor.open("edit")}
+                  onRewatch={() => editor.open("rewatch")}
                   onDelete={() => editor.requestDelete(r.id)}
                 />
               </li>
@@ -132,11 +137,31 @@ const cardAction =
 
 // signedIn: profiles are signed-in only, so the author's name links to theirs only for members.
 // A signed-out reader would just be bounced to the login page.
-function ReviewCard({ review, isOwn, signedIn, onEdit, onDelete }: { review: MovieReview; isOwn: boolean; signedIn: boolean; onEdit?: () => void; onDelete: () => void }) {
-  const watched = formatReleaseDate(review.watchedDate)
+//
+// mine: the author's own full review, when this card is theirs. It adds who they watched with
+// (never in the public list) and the watches before this one.
+function ReviewCard({
+  review,
+  mine,
+  isOwn,
+  signedIn,
+  onEdit,
+  onRewatch,
+  onDelete,
+}: {
+  review: MovieReview
+  mine: SavedReview | null
+  isOwn: boolean
+  signedIn: boolean
+  onEdit: () => void
+  onRewatch: () => void
+  onDelete: () => void
+}) {
   // Hidden authors arrive with no username: a neutral name, a neutral avatar, no profile link.
   const author = review.username
   const name = review.displayName ?? author ?? "A Verdix member"
+  const facts = watchFacts({ ...review, watchedWith: mine?.watches[0]?.watchedWith })
+  const earlier = mine?.watches.slice(1) ?? []
   return (
     <article className="flex flex-col gap-3 rounded-2xl border border-hairline-soft bg-hairline p-5">
       <header className="flex items-center justify-between gap-4">
@@ -162,19 +187,49 @@ function ReviewCard({ review, isOwn, signedIn, onEdit, onDelete }: { review: Mov
               )}
               {isOwn && <span className="font-normal text-slate"> (you)</span>}
             </p>
-            {watched && <p className="text-meta text-slate">Watched {watched}</p>}
+            <TierLabel tier={review.tier} />
           </div>
         </div>
-        <ScoreNumeral score={review.rating} size="sm" tone="accent" digits={0} />
+        <ScoreNumeral score={review.score} size="sm" tone={review.tier} className="shrink-0" />
       </header>
+      <WatchFacts facts={facts} />
       {review.reviewText && <p className="whitespace-pre-line break-words text-pretty text-body text-graphite">{review.reviewText}</p>}
+      <TagList tags={review.tags} />
+
+      {earlier.length > 0 && (
+        // Native disclosure: keyboard, state and announcement for free, collapsed by default so a
+        // long diary doesn't push the other reviews down.
+        <details className="group rounded-xl border border-hairline-soft bg-canvas/60 px-4 py-3">
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-link-sm text-slate hover:text-ink [&::-webkit-details-marker]:hidden">
+            <History className="size-3.5" aria-hidden="true" />
+            Your earlier {earlier.length === 1 ? "watch" : `${earlier.length} watches`}
+            <span className="text-meta font-normal">(only you see these)</span>
+          </summary>
+          <ol className="mt-3 flex flex-col gap-4">
+            {earlier.map((w) => (
+              <li key={w.id} className="flex flex-col gap-1.5 border-t border-hairline-soft pt-3 first:border-t-0 first:pt-0">
+                <WatchFacts facts={watchFacts({ ...w, watchCount: w.viewingNumber }, true)} />
+                {w.reviewText && <p className="whitespace-pre-line break-words text-pretty text-meta text-graphite">{w.reviewText}</p>}
+                <TagList tags={w.tags} />
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+
       {isOwn && (
-        <div className="flex justify-end gap-2">
-          {onEdit && (
-            <button type="button" onClick={onEdit} className={cardAction}>
-              <SquarePen className="size-3.5" aria-hidden="true" />
-              Edit Review
-            </button>
+        <div className="flex flex-wrap justify-end gap-2">
+          {mine && (
+            <>
+              <button type="button" onClick={onEdit} className={cardAction}>
+                <SquarePen className="size-3.5" aria-hidden="true" />
+                Edit Review
+              </button>
+              <button type="button" onClick={onRewatch} className={cardAction}>
+                <Repeat className="size-3.5" aria-hidden="true" />
+                Re-review
+              </button>
+            </>
           )}
           <button type="button" onClick={onDelete} className={cardAction}>
             <Trash2 className="size-3.5" aria-hidden="true" />
