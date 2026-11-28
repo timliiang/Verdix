@@ -21,6 +21,8 @@ public class CacheConfig {
     public static final String GENRES = "genres";
     public static final String MOVIE_DETAIL = "movieDetail";
     public static final String SEARCH = "search";
+    public static final String MOVIE_FACTS = "movieFacts";
+    public static final String RELATED = "related";
 
     @Bean
     public CacheManager cacheManager() {
@@ -48,6 +50,17 @@ public class CacheConfig {
         manager.registerCustomCache(SEARCH, Caffeine.newBuilder()
                 .expireAfterWrite(Duration.ofMinutes(10))
                 .maximumSize(5_000)
+                .build());
+        // One film's TMDB basics (MovieFacts, ~1 KB) for the AI features. A movie night looks up
+        // dozens of candidates at once, and the same popular films come up again and again.
+        manager.registerCustomCache(MOVIE_FACTS, Caffeine.newBuilder()
+                .expireAfterWrite(Duration.ofHours(24))
+                .maximumSize(5_000)
+                .build());
+        // A film's "more like this" list (recommendations + similar). Changes slowly.
+        manager.registerCustomCache(RELATED, Caffeine.newBuilder()
+                .expireAfterWrite(Duration.ofHours(6))
+                .maximumSize(2_000)
                 .build());
         return manager;
     }

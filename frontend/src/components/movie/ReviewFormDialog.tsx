@@ -109,7 +109,7 @@ export function ReviewFormDialog(props: ReviewFormDialogProps) {
   // Only a network or server failure might go differently on a second try.
   const retryable = error?.kind === "network" || error?.kind === "server"
   const fromYear = Number(releaseDate?.slice(0, 4)) || FALLBACK_FROM_YEAR
-  const film: FilmFace = { title, releaseYear: releaseYear(releaseDate), posterPath }
+  const film: FilmFace = { tmdbId, title, releaseYear: releaseYear(releaseDate), posterPath }
   // How many times is this? Settable on a first review, or when editing a review's only watch.
   const viewingEditable = mode === "create" || (mode === "edit" && (existing?.watches.length ?? 0) <= 1)
   const fixedViewing = mode === "rewatch" ? (existing?.watchCount ?? 0) + 1 : mode === "edit" ? (latest?.viewingNumber ?? null) : null

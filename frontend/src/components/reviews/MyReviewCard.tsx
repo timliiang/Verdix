@@ -7,6 +7,7 @@ import { watchFacts } from "../ranking/watchFacts"
 import { formatReleaseDate } from "../../lib/format"
 import { posterSrcSet, posterUrl } from "../../lib/tmdbImage"
 import type { MyReview } from "../../api/reviewApi"
+import { WhyHereButton } from "../ai/RankExplanation"
 
 // One of the member's reviews: poster, film, tier and score, the latest watch's details and words,
 // and a placeholder where comments on the review will go. The poster and title link to the film
@@ -21,9 +22,11 @@ interface MyReviewCardProps {
   favourite?: boolean
   action?: ReactNode
   rank?: number
+  // The owner's own list: adds "Why here?", an AI explanation of the film's place in the ranking.
+  explain?: boolean
 }
 
-export function MyReviewCard({ review, eager, favourite = false, action, rank }: MyReviewCardProps) {
+export function MyReviewCard({ review, eager, favourite = false, action, rank, explain = false }: MyReviewCardProps) {
   const filmHref = `/movies/${review.tmdbId}`
   // createdAt is a local date-time ("2026-11-25T15:17:02"); the date part is all the card shows.
   const reviewed = formatReleaseDate(review.createdAt.slice(0, 10))
@@ -96,7 +99,12 @@ export function MyReviewCard({ review, eager, favourite = false, action, rank }:
           <MessageCircle className="size-4" strokeWidth={1.75} aria-hidden="true" />
           Comments
           <span className="rounded-full border border-hairline-soft px-2 py-0.5 text-micro-caps uppercase tracking-wide">Coming soon</span>
-          {action && <span className="ml-auto">{action}</span>}
+          {(explain || action) && (
+            <span className="ml-auto flex items-center gap-2">
+              {explain && <WhyHereButton tmdbId={review.tmdbId} title={review.title} rank={rank} />}
+              {action}
+            </span>
+          )}
         </footer>
       </div>
     </article>

@@ -12,6 +12,7 @@ import { MyReviewCard, MyReviewCardSkeleton } from "../components/reviews/MyRevi
 import { SortSelect } from "../components/reviews/SortPanel"
 import { AvatarDialog } from "../components/profile/AvatarDialog"
 import { ProfileHeader } from "../components/profile/ProfileHeader"
+import { AiEntryCards } from "../components/ai/AiEntryCards"
 import { ActiveReviewFilters, FilterGroups, ReviewFilterSidebar, type ReviewFilterControls } from "../components/profile/ReviewFilters"
 import { useProfile, useProfileMutations, useProfileReviewQuery, useProfileReviews } from "../components/profile/useProfile"
 import { useAuth } from "../context/AuthContext"
@@ -109,6 +110,8 @@ export default function ProfilePage() {
               onClearFavourite={() => toggleFavourite(null)}
               clearingFavourite={favourite.isPending && favourite.variables === null}
             />
+            {/* Only on your own profile: the AI pages read the signed-in member's list. */}
+            {isOwn && <AiEntryCards className="mt-section" />}
             {!profile.data.stats ? (
               <div className="mt-section">
                 <StatusPanel
@@ -354,6 +357,7 @@ function ReviewList({
                 review={r}
                 eager={i < 2}
                 favourite={isFavourite}
+                explain={isOwn}
                 action={
                   isOwn ? (
                     <FavouriteToggle

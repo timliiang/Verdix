@@ -48,6 +48,16 @@ class SecurityEntryPointTest {
         mockMvc.perform(get("/api/movies/550/x/details")).andExpect(status().isUnauthorized());
     }
 
+    // Every AI endpoint costs money per call: none may answer without a signed-in member.
+    @Test
+    void aiRoutes_withoutToken_return401() throws Exception {
+        mockMvc.perform(get("/api/ai/character-match")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/ai/taste-roast").param("period", "2026")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/ai/rank-explanation/550")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/ai/tiebreaker")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/ai/movie-night")).andExpect(status().isUnauthorized());
+    }
+
     @Test
     void protectedRoute_withoutToken_shouldReturn401() throws Exception {
         mockMvc.perform(get("/api/reviews/user/1"))

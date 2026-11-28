@@ -51,7 +51,7 @@ public class MovieServiceTest {
     void getOrFetchMovie_fetchesFromTmdbWhenNotInDb() {
          TmdbMovieDetail detail = new TmdbMovieDetail(
                  550L, "Fight Club", "1999-10-15",
-                 "/poster.jpg", "An overview", List.of());
+                 "/poster.jpg", "An overview", List.of(), 139);
 
          when(movieRepository.findByTmdbId(550L)).thenReturn(Optional.empty());
          when(tmdbClient.getMovieById(550L)).thenReturn(detail);

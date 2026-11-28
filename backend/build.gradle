@@ -46,6 +46,15 @@ dependencies {
 	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
 	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.3'
 
+	// AI (ai package). Spring AI 2.0.x is the line that supports Spring Boot 4.0.x and 4.1.x; 2.1
+	// needs Boot 4.2. The BOM pins every spring-ai-* module to one release, so the starters below
+	// carry no versions. All three providers are on the classpath; spring.ai.model.chat
+	// (application.properties) switches on exactly one of them. See ai/config/AiProvider.
+	implementation platform('org.springframework.ai:spring-ai-bom:2.0.3')
+	implementation 'org.springframework.ai:spring-ai-starter-model-anthropic'
+	implementation 'org.springframework.ai:spring-ai-starter-model-openai'
+	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
+
 	// OpenAPI
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
 

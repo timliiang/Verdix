@@ -6,8 +6,11 @@ import { posterSrcSet, posterUrl } from "../../lib/tmdbImage"
 import { tierMeta, type ReviewTier } from "../../lib/reviewOptions"
 import type { RankedFilm } from "../../api/reviewApi"
 import type { BinaryRank } from "./useBinaryRank"
+import { TiebreakerPrompt } from "../ai/TiebreakerPrompt"
 
 export interface FilmFace {
+  // TMDB id, for the AI tiebreaker. Optional: the shape is also used for display-only faces.
+  tmdbId?: number
   title: string
   releaseYear: number | null
   posterPath: string | null
@@ -98,6 +101,14 @@ export function HeadToHead({
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {/* "Can't decide?": an AI question between the two films, never a verdict on either. Keyed by
+          the pairing, so the next opponent starts with the button again. */}
+      {film.tmdbId !== undefined && (
+        <div className="mx-auto -mt-1 flex w-full max-w-[26rem] justify-center">
+          <TiebreakerPrompt key={opponent.reviewId} movieAId={film.tmdbId} movieBId={opponent.tmdbId} />
+        </div>
+      )}
 
       {/* One row for every escape hatch, so the posters stay the focus. */}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

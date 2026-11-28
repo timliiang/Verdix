@@ -54,6 +54,10 @@ public class SecurityConfig {
                         // readable without one; see AvatarWebConfig. GET only: uploading stays
                         // signed-in (PUT /api/users/me/avatar). Profiles themselves are signed-in.
                         .requestMatchers(HttpMethod.GET, "/api/uploads/avatars/**").permitAll()
+                        // AI features: signed-in only. anyRequest() below already covers this; it is
+                        // spelled out because these calls cost money, so the rule must not quietly
+                        // change if someone later widens a permitAll above.
+                        .requestMatchers("/api/ai/**").authenticated()
                         .anyRequest().authenticated())
                 // No token, or an expired/forged one, on a protected route: answer 401, not the
                 // default 403, so the client knows to sign in again rather than give up.
