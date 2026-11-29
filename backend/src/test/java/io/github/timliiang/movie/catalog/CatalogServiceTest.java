@@ -144,8 +144,8 @@ class CatalogServiceTest {
 
     @Test
     void discover_mapsTmdbIntoOurShape() {
-        TmdbListMovie dated = new TmdbListMovie(550L, "Fight Club", "1999-10-15", "/p.jpg", List.of(18L), 61.2);
-        TmdbListMovie undated = new TmdbListMovie(1L, "Untitled", "", null, null, 3.0);
+        TmdbListMovie dated = new TmdbListMovie(550L, "Fight Club", "1999-10-15", "/p.jpg", List.of(18L), 61.2, "en");
+        TmdbListMovie undated = new TmdbListMovie(1L, "Untitled", "", null, null, 3.0, "en");
         when(tmdbClient.discover(any())).thenReturn(new TmdbDiscoverResponse(1, List.of(dated, undated), 48_000, 960_000));
 
         CatalogPage page = service.discover(query(CatalogList.POPULAR, CatalogSort.LIST, null, null));

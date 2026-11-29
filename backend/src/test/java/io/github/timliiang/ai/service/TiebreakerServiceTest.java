@@ -42,8 +42,8 @@ class TiebreakerServiceTest {
     void setUp() {
         when(auth.getCurrentUserId()).thenReturn(7L);
         when(loader.load(7L)).thenReturn(AiTestSupport.taste(7L, 4, LocalDate.of(2026, 10, 1)));
-        when(movies.getFacts(9999L)).thenReturn(new MovieFacts(9999L, "Heat", 1995, List.of("Crime"), 170, "Cops and robbers.", "/h.jpg"));
-        when(movies.getFacts(1001L)).thenReturn(new MovieFacts(1001L, "Film 1", 2001, List.of("Drama"), 120, "A drama.", "/1.jpg"));
+        when(movies.getFacts(9999L)).thenReturn(new MovieFacts(9999L, "Heat", 1995, List.of("Crime"), 170, "Cops and robbers.", "/h.jpg", "en"));
+        when(movies.getFacts(1001L)).thenReturn(new MovieFacts(1001L, "Film 1", 2001, List.of("Drama"), 120, "A drama.", "/1.jpg", "en"));
     }
 
     @Test

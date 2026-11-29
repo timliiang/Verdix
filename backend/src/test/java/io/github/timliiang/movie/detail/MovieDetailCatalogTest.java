@@ -22,7 +22,7 @@ class MovieDetailCatalogTest {
     }
 
     static TmdbListMovie listed(long id, String poster) {
-        return new TmdbListMovie(id, "Film " + id, "2001-01-01", poster, List.of(), 1.0);
+        return new TmdbListMovie(id, "Film " + id, "2001-01-01", poster, List.of(), 1.0, "en");
     }
 
     @Test

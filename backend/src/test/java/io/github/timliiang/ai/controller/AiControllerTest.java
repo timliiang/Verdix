@@ -82,6 +82,19 @@ class AiControllerTest {
     }
 
     @Test
+    void movieNight_yearRangeMustBeInOrder_andInBounds() throws Exception {
+        mockMvc.perform(post("/api/ai/movie-night").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fromYear\": 2010, \"toYear\": 2000}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.yearRangeOrdered").value("The first year must not be after the last"));
+        mockMvc.perform(post("/api/ai/movie-night").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fromYear\": 1800}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fromYear").value("From 1900 on"));
+        verifyNoInteractions(movieNightService);
+    }
+
+    @Test
     void movieNight_withSomeoneNotVisible_is403() throws Exception {
         when(movieNightService.pick(any())).thenThrow(new AccessDeniedException("You can only include people you follow."));
 

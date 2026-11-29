@@ -13,5 +13,8 @@ public record TmdbListMovie(
         @JsonProperty("release_date") String releaseDate,
         @JsonProperty("poster_path") String posterPath,
         @JsonProperty("genre_ids") List<Long> genreIds,
-        double popularity
+        double popularity,
+        // ISO 639-1 ("en", "zh"; TMDB uses "cn" for Cantonese). Movie night filters on it for moods
+        // like "chinese romance".
+        @JsonProperty("original_language") String originalLanguage
 ) {}
