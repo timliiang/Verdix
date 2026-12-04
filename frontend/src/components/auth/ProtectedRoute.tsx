@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom"
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/useAuth"
 
 // A pathless layout route that gates its children: signed in renders the matched child through
 // <Outlet />, signed out redirects to /login. The attempted location rides along in router state

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { DEFAULT_APPEARANCE, getAppearance, sameAppearance, setAppearance, subscribeAppearance, type Appearance } from "../../lib/appearance"
 import { setSavedCountry } from "../../lib/region"
 import { updateAppearance, type Settings } from "../../api/settingsApi"
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/useAuth"
 import { settingsKeys } from "../../lib/queryKeys"
 import { useSettings } from "./useSettings"
 

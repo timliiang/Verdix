@@ -1,0 +1,71 @@
+# Render Blueprint: the whole production setup as code. In the Render Dashboard choose
+# New > Blueprint, pick this repo, and Render creates everything below.
+# Spec: https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: verdix
+    runtime: docker
+    plan: free              # 512 MB, sleeps after 15 min idle (~1 min cold start)
+    region: oregon
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    # Deploy a new commit on main only after its GitHub Actions checks pass (.github/workflows/ci.yml).
+    autoDeployTrigger: checksPass
+    # Render sends traffic to a new deploy only once this answers 200. The app shell is served only
+    # after Spring has fully started, which includes connecting to the database.
+    healthCheckPath: /
+    envVars:
+      # Database: wired from the verdix-db entry below. Render has no separate host/port property, so
+      # docker-entrypoint.sh turns DATABASE_URL into a JDBC URL.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: verdix-db
+          property: connectionString
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: verdix-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: verdix-db
+          property: password
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: verdix-db
+          property: database
+
+      - key: PORT
+        value: "8080"
+      - key: JPA_SHOW_SQL
+        value: "false"
+
+      # sync: false = not stored in this file; the Dashboard asks for the value once, at creation.
+      # JWT_SECRET must be HEX (JwtProvider parses hex), 64 hex chars = 256 bits. Generate one with
+      #   openssl rand -hex 32
+      # Render's generateValue would give base64, which would crash startup, so it is not used.
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRATION
+        value: "900000"
+
+      - key: TMDB_READ_ACCESS_TOKEN
+        sync: false
+      - key: TMDB_BASE_URL
+        value: https://api.themoviedb.org/3/
+
+      - key: AI_PROVIDER
+        value: anthropic
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+databases:
+  - name: verdix-db
+    plan: free              # expires 30 days after creation; upgrade to keep the data
+    region: oregon          # same region as the app, so it connects over Render's private network
+    databaseName: verdix
+    user: verdix
+    postgresMajorVersion: "18"   # matches docker-compose.yml
+    # No access from the internet at all; only services in this Render workspace can connect.
+    ipAllowList: []

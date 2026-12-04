@@ -10,7 +10,7 @@ import {
   type Settings,
 } from "../../api/settingsApi"
 import { parseApiError, type ApiError } from "../../api/apiError"
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/useAuth"
 import { profileKeys, settingsKeys } from "../../lib/queryKeys"
 import { setSavedCountry } from "../../lib/region"
 

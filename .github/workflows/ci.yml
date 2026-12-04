@@ -1,0 +1,88 @@
+# Continuous integration. Runs on every pull request and every push to main.
+#
+# This is also the deploy gate: render.yaml sets autoDeployTrigger: checksPass, so Render deploys a
+# new commit on main only after every job below has passed on it. GitHub holds no Render secrets
+# and has no deploy step of its own.
+#
+# The three jobs are independent and run in parallel.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to the same branch or PR cancels the run it makes obsolete.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: the jobs only need to read the code.
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Caches Gradle's downloads between runs and validates the wrapper jar's checksum.
+      - uses: gradle/actions/setup-gradle@v4
+
+      # H2 in memory, a fake JWT secret, every AI model off: no services or secrets needed.
+      - run: ./gradlew test --no-daemon
+
+      - name: Upload test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-report
+          path: backend/build/reports/tests/test
+
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # npm ci installs exactly package-lock.json and fails if it's out of sync with package.json.
+      - run: npm ci
+      - run: npm run lint
+      # tsc -b type-checks, then vite build bundles.
+      - run: npm run build
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      # The same Dockerfile Render builds. Built but not pushed: this only proves it still builds,
+      # so a broken Dockerfile fails here instead of in a Render deploy.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

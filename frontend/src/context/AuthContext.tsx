@@ -1,18 +1,9 @@
-import { createContext, useState, useContext, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { LoginRequest, RegisterRequest } from '../types/Auth';
 import { login as loginApi, register as registerApi } from '../api/authApi';
 import { clearSession, loadSession, saveSession, setSessionExpiredHandler, type Session } from '../api/authStorage';
-
-export interface AuthContextType {
-    username: string | null;
-    token: string | null;
-    register: (request: RegisterRequest) => Promise<void>;
-    login: (request: LoginRequest) => Promise<void>;
-    logout: () => void;
-}
-
-export const AuthContext = createContext<AuthContextType | undefined>(undefined);
+import { AuthContext, type AuthContextType } from './useAuth';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     // Lazy initializer: storage is read before the first render, so a returning user is signed in
@@ -54,12 +45,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     return <AuthContext value={value}>{children}</AuthContext>;
-}
-
-export function useAuth() {
-    const context = useContext(AuthContext);
-    if (context === undefined) {
-        throw new Error('useAuth must be used within an AuthProvider');
-    }
-    return context;
 }

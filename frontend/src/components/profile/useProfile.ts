@@ -13,7 +13,7 @@ import {
 } from "../../api/profileApi"
 import { DEFAULT_MY_REVIEW_SORT, isMyReviewSort, type MyReviewSort } from "../../api/reviewApi"
 import { parseApiError } from "../../api/apiError"
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/useAuth"
 import { meKeys, profileKeys, settingsKeys } from "../../lib/queryKeys"
 
 export function useProfile(username: string) {

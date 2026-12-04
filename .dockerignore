@@ -1,62 +1,35 @@
-# Include any files or directories that you don't want to be copied to your
-# container here (e.g., local build artifacts, temporary files, etc.).
-#
-# For more help, visit the .dockerignore file reference guide at
-# https://docs.docker.com/go/build-context-dockerignore/
+# What `docker build .` may NOT send into the image build (see Dockerfile).
+# A smaller context uploads faster, and nothing secret or machine-specific can end up in a layer.
 
-**/.DS_Store
-**/.classpath
-**/.dockerignore
+# Secrets and member data: never in an image.
 **/.env
-**/.factorypath
-**/.git
-**/.gitignore
-**/.idea
-**/.project
-**/.sts4-cache
-**/.settings
-**/.toolstarget
-**/.vs
-**/.vscode
-**/.next
-**/.cache
-**/*.dbmdl
-**/*.jfm
-**/charts
-**/docker-compose*
-**/compose.y*ml
-**/Dockerfile*
-**/secrets.dev.yaml
-**/values.dev.yaml
-**/vendor
-LICENSE
-README.md
-**/*.class
-**/*.iml
-**/*.ipr
-**/*.iws
-**/*.log
-**/.apt_generated
-**/.gradle
-**/.gradletasknamecache
-**/.nb-gradle
-**/.springBeans
-**/build
+**/.env.*
+!**/.env.example
+**/uploads
+**/db/backups
+
+# Built inside the image; local copies would be stale or built for the wrong OS.
+**/node_modules
 **/dist
-**/gradle-app.setting
-**/nbbuild
-**/nbdist
-**/nbproject/private
-**/target
-*.ctxt
-.mtj.tmp
-.mvn/timing.properties
-buildNumber.properties
-dependency-reduced-pom.xml
-hs_err_pid*
-pom.xml.next
-pom.xml.releaseBackup
-pom.xml.tag
-pom.xml.versionsBackup
-release.properties
-replay_pid*
+**/build
+**/.gradle
+**/bin
+**/out
+**/*.class
+
+# Not needed to build or run the app.
+**/.git
+**/.github
+**/.idea
+**/.vscode
+**/.DS_Store
+**/*.log
+**/*.iml
+**/Dockerfile*
+**/.dockerignore
+**/docker-compose*
+docs
+frontend/.playwright-cli
+render.yaml
+*.md
+LICENSE

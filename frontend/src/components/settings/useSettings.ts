@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { fetchSettings } from "../../api/settingsApi"
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/useAuth"
 import { settingsKeys } from "../../lib/queryKeys"
 
 // The signed-in member's settings. Shared by the Settings page and AppearanceSync, which both read
