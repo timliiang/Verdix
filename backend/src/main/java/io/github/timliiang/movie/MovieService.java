@@ -12,6 +12,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.MultiValueMap;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -51,7 +52,7 @@ public class MovieService {
         TmdbMovieDetail d = tmdbClient.getMovieById(tmdbId);
         Integer runtime = d.runtime() == null || d.runtime() <= 0 ? null : d.runtime();
         List<String> genres = d.genres() == null ? List.of() : d.genres().stream().map(TmdbGenre::name).toList();
-        return new MovieFacts(d.id(), d.title(), parseYear(d.releaseDate()), genres, runtime, d.overview(), d.posterPath());
+        return new MovieFacts(d.id(), d.title(), parseYear(d.releaseDate()), genres, runtime, d.overview(), d.posterPath(), d.originalLanguage());
     }
 
     // Films TMDB links to this one: its recommendations, then its similar films, without repeats,
@@ -65,6 +66,15 @@ public class MovieService {
             page.results().forEach(m -> byId.putIfAbsent(m.id(), m));
         }
         return new ArrayList<>(byId.values());
+    }
+
+    // One page of TMDB's /discover/movie, as raw list films. Movie night uses it to find popular
+    // films for a mood nobody's list has (CandidatePool). Not cached: movie night isn't either, and
+    // the parameters (mood, language, runtime, page) rarely repeat exactly.
+    @Transactional(readOnly = true)
+    public List<TmdbListMovie> discover(MultiValueMap<String, String> params) {
+        TmdbDiscoverResponse page = tmdbClient.discover(params);
+        return page == null || page.results() == null ? List.of() : page.results();
     }
 
     public Page<Movie> listMovies(Pageable pageable) {

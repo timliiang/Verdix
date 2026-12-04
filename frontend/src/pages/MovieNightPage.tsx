@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type Ref } from "react"
 import { Link } from "react-router-dom"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -19,6 +19,8 @@ import {
   MOOD_PRESETS,
   RUNTIME_MAX,
   RUNTIME_MIN,
+  YEAR_MAX,
+  YEAR_MIN,
   movieNightFormSchema,
   type MovieNight,
   type MovieNightFormData,
@@ -26,8 +28,9 @@ import {
   type NightFilm,
 } from "../schemas/aiSchema"
 
-// /movie-night, signed-in only. Pick a film for tonight: who's watching, how long you've got, the
-// mood. The model chooses from films none of them have logged, then pitches it to each person.
+// /movie-night, signed-in only. Pick a film for tonight: who's watching, how long you've got, which
+// years, the mood, and whether a rewatch is fine. The model chooses from films the backend has
+// already filtered to fit (CandidatePool), then pitches the pick to each person.
 //
 // react-hook-form holds the fields and zod (movieNightFormSchema) checks them before anything is
 // sent. The result sits beside the form on wide screens, so changing an answer and pressing "Try
@@ -59,7 +62,7 @@ export default function MovieNightPage() {
       <header className="flex flex-col gap-4">
         <AiBadge className="self-start" />
         <h1 className="text-balance text-display-sm font-bold text-ink sm:text-display">Movie night</h1>
-        <p className="max-w-[52ch] text-pretty text-body text-graphite">One film for tonight that nobody has seen, picked from everyone's taste.</p>
+        <p className="max-w-[52ch] text-pretty text-body text-graphite">One film for tonight, picked from everyone's taste.</p>
       </header>
 
       <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,24rem)_1fr] lg:gap-14">
@@ -107,6 +110,9 @@ function NightForm({ pending, onSubmit }: { pending: boolean; onSubmit: (request
   const { username } = useAuth()
   const customId = useId()
   const runtimeId = useId()
+  const fromYearId = useId()
+  const toYearId = useId()
+  const rewatchHintId = useId()
   const {
     register,
     handleSubmit,
@@ -114,11 +120,24 @@ function NightForm({ pending, onSubmit }: { pending: boolean; onSubmit: (request
     formState: { errors },
   } = useForm<MovieNightFormData>({
     resolver: zodResolver(movieNightFormSchema),
-    defaultValues: { participantUserIds: [], limitRuntime: false, maxRuntime: 150, moodChoice: "", customMood: "" },
+    defaultValues: {
+      participantUserIds: [],
+      limitRuntime: false,
+      maxRuntime: 150,
+      limitYears: false,
+      fromYear: 1990,
+      toYear: YEAR_MAX,
+      includeWatched: false,
+      moodChoice: "",
+      customMood: "",
+    },
   })
   // useWatch, not watch(): a subscription the React Compiler can reason about, and it re-renders
   // only this form when one of these changes.
-  const [limitRuntime, maxRuntime, moodChoice, customMood] = useWatch({ control, name: ["limitRuntime", "maxRuntime", "moodChoice", "customMood"] })
+  const [limitRuntime, maxRuntime, limitYears, moodChoice, customMood] = useWatch({
+    control,
+    name: ["limitRuntime", "maxRuntime", "limitYears", "moodChoice", "customMood"],
+  })
 
   const send = (v: MovieNightFormData) => {
     const mood = v.moodChoice === "custom" ? v.customMood.trim() : v.moodChoice
@@ -126,6 +145,10 @@ function NightForm({ pending, onSubmit }: { pending: boolean; onSubmit: (request
       participantUserIds: v.participantUserIds.length ? v.participantUserIds : undefined,
       maxRuntime: v.limitRuntime ? v.maxRuntime : undefined,
       mood: mood || undefined,
+      // Only sent when on, so a request without the new options is exactly what it was before.
+      includeWatched: v.includeWatched || undefined,
+      fromYear: v.limitYears ? v.fromYear : undefined,
+      toYear: v.limitYears ? v.toYear : undefined,
     })
   }
 
@@ -180,6 +203,18 @@ function NightForm({ pending, onSubmit }: { pending: boolean; onSubmit: (request
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
+        <legend className="mb-3 text-body-tight font-semibold text-ink">Released when?</legend>
+        <label className="flex cursor-pointer items-center gap-3 text-body text-graphite">
+          <input type="checkbox" {...register("limitYears")} className="size-5 cursor-pointer accent-[var(--color-action)]" />
+          Pick a range of years
+        </label>
+        <div className={cn("grid grid-cols-2 gap-3 transition-opacity", !limitYears && "opacity-50")}>
+          <YearInput id={fromYearId} label="From" disabled={!limitYears} error={errors.fromYear?.message} {...register("fromYear", { valueAsNumber: true })} />
+          <YearInput id={toYearId} label="To" disabled={!limitYears} error={errors.toYear?.message} {...register("toYear", { valueAsNumber: true })} />
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 text-body-tight font-semibold text-ink">What's the mood?</legend>
         <div className="flex flex-wrap gap-2">
           <label className={chip}>
@@ -223,6 +258,22 @@ function NightForm({ pending, onSubmit }: { pending: boolean; onSubmit: (request
         )}
       </fieldset>
 
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-3 text-body-tight font-semibold text-ink">Seen it before?</legend>
+        <label className="flex cursor-pointer items-center gap-3 text-body text-graphite">
+          <input
+            type="checkbox"
+            aria-describedby={rewatchHintId}
+            {...register("includeWatched")}
+            className="size-5 cursor-pointer accent-[var(--color-action)]"
+          />
+          Include rewatches
+        </label>
+        <p id={rewatchHintId} className="text-meta text-slate">
+          Films you've already logged can come up too, except any rated "didn't like it".
+        </p>
+      </fieldset>
+
       <button type="submit" disabled={pending} className={buttonClass("primary", "self-start disabled:cursor-wait")}>
         {pending ? (
           <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden="true" />
@@ -232,6 +283,40 @@ function NightForm({ pending, onSubmit }: { pending: boolean; onSubmit: (request
         {pending ? "Picking…" : "Pick a Film"}
       </button>
     </form>
+  )
+}
+
+// One end of the year range. Rendered by NightForm with register()'s props spread in, which carry
+// the ref, name and change handlers; the error sits under the field it belongs to.
+function YearInput({
+  id,
+  label,
+  error,
+  ...field
+}: { id: string; label: string; error?: string } & InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-meta text-slate">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="number"
+        inputMode="numeric"
+        min={YEAR_MIN}
+        max={YEAR_MAX}
+        step={1}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...field}
+        className="w-full rounded-xl border border-hairline-soft bg-canvas px-4 py-3 text-body tabular-nums text-ink focus-visible:border-ink focus-visible:outline-none disabled:cursor-not-allowed aria-[invalid]:border-tier-disliked"
+      />
+      {error && (
+        <span id={`${id}-error`}>
+          <FormError message={error} />
+        </span>
+      )}
+    </div>
   )
 }
 

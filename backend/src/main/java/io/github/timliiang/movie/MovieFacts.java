@@ -14,5 +14,7 @@ public record MovieFacts(
         // Minutes; null when TMDB doesn't know it (common for unreleased films).
         Integer runtime,
         String overview,
-        String posterPath
+        String posterPath,
+        // ISO 639-1 ("zh"; "cn" is Cantonese). Null when TMDB doesn't say.
+        String originalLanguage
 ) {}

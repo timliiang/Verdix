@@ -101,7 +101,7 @@ class PromptContextBuilderTest {
     @Test
     void candidates_carryRuntimeAndAShortSynopsis() {
         MovieFacts film = new MovieFacts(603L, "The Matrix", 1999, List.of("Action", "Sci-Fi"), 136,
-                "A hacker learns the truth about reality. " + "More plot. ".repeat(40), "/m.jpg");
+                "A hacker learns the truth about reality. " + "More plot. ".repeat(40), "/m.jpg", "en");
 
         String text = builder.candidates(List.of(film));
 

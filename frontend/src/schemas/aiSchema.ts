@@ -73,16 +73,38 @@ export const RUNTIME_MAX = 300;
 
 export const MOOD_PRESETS = ['chill', 'scary', 'fun but not dumb', 'cry'] as const;
 
+// Release years: the backend accepts 1900-2100; the form stops at this year, since a film from
+// next year can't be watched tonight.
+export const YEAR_MIN = 1900;
+export const YEAR_MAX = new Date().getFullYear();
+
+// A number input with valueAsNumber gives NaN when emptied. NaN is allowed through the field
+// itself and judged in superRefine, and only while the year range is switched on: an emptied field
+// the user then switched off must not block the form.
+const yearField = z.union([z.number(), z.nan()]);
+
 export const movieNightFormSchema = z.object({
     participantUserIds: z.array(z.number()).max(5, 'Up to 5 friends per movie night'),
     limitRuntime: z.boolean(),
     maxRuntime: z.number().min(RUNTIME_MIN).max(RUNTIME_MAX),
+    limitYears: z.boolean(),
+    fromYear: yearField,
+    toYear: yearField,
+    includeWatched: z.boolean(),
     // '' is "any mood"; 'custom' uses customMood.
     moodChoice: z.enum(['', ...MOOD_PRESETS, 'custom']),
     customMood: z.string().trim().max(MOOD_MAX, `Keep it under ${MOOD_MAX} characters`),
-}).refine((v) => v.moodChoice !== 'custom' || v.customMood.length > 0, {
-    path: ['customMood'],
-    message: 'Describe the mood, or pick one above',
+}).superRefine((v, ctx) => {
+    if (v.moodChoice === 'custom' && v.customMood.length === 0) {
+        ctx.addIssue({ code: 'custom', path: ['customMood'], message: 'Describe the mood, or pick one above' });
+    }
+    if (!v.limitYears) return;
+    const inRange = (y: number) => Number.isInteger(y) && y >= YEAR_MIN && y <= YEAR_MAX;
+    if (!inRange(v.fromYear)) ctx.addIssue({ code: 'custom', path: ['fromYear'], message: `A year from ${YEAR_MIN} to ${YEAR_MAX}` });
+    if (!inRange(v.toYear)) ctx.addIssue({ code: 'custom', path: ['toYear'], message: `A year from ${YEAR_MIN} to ${YEAR_MAX}` });
+    if (inRange(v.fromYear) && inRange(v.toYear) && v.fromYear > v.toYear) {
+        ctx.addIssue({ code: 'custom', path: ['toYear'], message: 'The last year comes before the first' });
+    }
 });
 
 export type TasteRoast = z.infer<typeof tasteRoastSchema>;
@@ -99,4 +121,8 @@ export interface MovieNightRequest {
     participantUserIds?: number[];
     maxRuntime?: number;
     mood?: string;
+    // Films someone has logged may be picked (a rewatch), unless anyone disliked them.
+    includeWatched?: boolean;
+    fromYear?: number;
+    toYear?: number;
 }
