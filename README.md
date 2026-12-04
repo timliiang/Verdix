@@ -4,6 +4,9 @@
 
 **A full-stack movie ranking app. Log the films you watch, rank them head to head, and let AI roast your taste.**
 
+### [▶ Live demo: verdix.tliang.dev](https://verdix.tliang.dev/)
+
+[![CI](https://github.com/timliiang/Verdix/actions/workflows/ci.yml/badge.svg)](https://github.com/timliiang/Verdix/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.0-6DB33F?logo=springboot&logoColor=white)
 ![Spring AI](https://img.shields.io/badge/Spring_AI-2.0-6DB33F?logo=spring&logoColor=white)
@@ -30,6 +33,7 @@
 - [Getting Started](#getting-started)
 - [API Reference](#api-reference)
 - [Testing](#testing)
+- [Deployment](#deployment)
 - [Project Structure](#project-structure)
 - [Roadmap](#roadmap)
 - [License](#license)
@@ -46,6 +50,8 @@ The project has two parts:
 
 - A **Spring Boot REST API**: stateless JWT auth, reviews and rankings, profiles and settings, a cached TMDB proxy, and the AI features through Spring AI with a swappable provider (Claude by default, or OpenAI or Gemini).
 - A **React + TypeScript single-page app** built with Vite and Tailwind CSS, with light and dark themes and accessibility settings.
+
+In production both parts ship as **one Docker image** on [Render](https://render.com/), deployed automatically once GitHub Actions has passed on `main`. Try it at **[verdix.tliang.dev](https://verdix.tliang.dev/)**. It runs on a free instance that sleeps when idle, so the first visit can take about a minute to wake up.
 
 ## Features
 
@@ -149,6 +155,7 @@ Every screen is built mobile-first. Wrapped plays as a full-screen story you can
 - **Swagger UI** via springdoc-openapi, with Bearer-token support.
 - **Frontend data layer** on TanStack Query: caching, retries for network and server errors only, and targeted invalidation after every write.
 - **Accessible UI.** Keyboard reachable throughout, visible focus, native `<dialog>` for modals and drawers (focus trap and return), and motion that respects `prefers-reduced-motion` and the in-app setting.
+- **CI/CD.** GitHub Actions tests, lints and builds every pull request and push; Render deploys `main` only after those checks pass. The whole setup is code: [`ci.yml`](.github/workflows/ci.yml), [`Dockerfile`](Dockerfile), [`render.yaml`](render.yaml).
 
 ## Tech Stack
 
@@ -156,11 +163,12 @@ Every screen is built mobile-first. Wrapped plays as a full-screen story you can
 |---|---|
 | **Backend** | Java 21, Spring Boot 4, Spring Security, Spring Data JPA / Hibernate, Spring AI 2.0, JJWT, Caffeine, Lombok |
 | **AI providers** | Anthropic Claude (default, `claude-haiku-5-5`), OpenAI, Google Gemini |
-| **Database** | PostgreSQL 18 (Docker), H2 (in-memory, for tests) |
+| **Database** | PostgreSQL 18 (Docker locally, Render Postgres in production), H2 (in-memory, for tests) |
 | **Frontend** | React 19, TypeScript, Vite, Tailwind CSS 4, React Router 7, TanStack Query 5, React Hook Form, Zod 4, Axios, Motion, Lucide icons |
 | **API docs** | springdoc-openapi / Swagger UI |
 | **Testing** | JUnit 5, Mockito, Spring MockMvc, Spring Security Test |
-| **Tooling** | Gradle, Docker Compose, ESLint |
+| **Tooling** | Gradle, Docker (multi-stage build), Docker Compose, ESLint |
+| **CI/CD and hosting** | GitHub Actions, Render (Docker web service + PostgreSQL, defined in a Blueprint) |
 | **External APIs** | TMDB API v3, an AI provider API |
 
 ## Architecture
@@ -179,6 +187,8 @@ flowchart LR
     GW -->|cache hit| DB
     GW -->|Spring AI| LLM[Claude / OpenAI / Gemini]
 ```
+
+The diagram shows local development, where Vite serves the frontend. **In production** there is a single server: the React build is packed into the Spring Boot jar and served from the same origin as the API, so there is no CORS. Spring answers `/api/**` itself, serves the built files, and returns `index.html` for client-side routes like `/movies/550` so that refreshing a page or opening a shared link works (`SpaWebConfig`).
 
 The backend is organized **by feature** (`movie`, `review`, `profile`, `settings`, `user`, `security`, `ai`) rather than by technical layer. Each package holds its own controller, service, repository and DTOs.
 
@@ -404,7 +414,7 @@ cd backend
 
 | Area | What it covers |
 |---|---|
-| `security` | Registration, login, validation, `401` handling for protected and AI routes |
+| `security` | Registration, login, validation, `401` handling for protected and AI routes, and the public frontend shell (deep links get the app, unknown `/api` paths stay closed) |
 | `review` | Ranking and scoring, CRUD, rewatches, ownership, your-reviews sorting (unit and integration) |
 | `movie` | TMDB caching, catalog and film page mapping |
 | `profile`, `settings` | Profiles, privacy, appearance, export, account deletion |
@@ -418,12 +428,80 @@ npm run lint
 npm run build      # type-checks with tsc, then bundles
 ```
 
+GitHub Actions runs all of these on every pull request and every push to `main` (see [Deployment](#deployment)).
+
+---
+
+## Deployment
+
+The live site at **[verdix.tliang.dev](https://verdix.tliang.dev/)** is deployed by this pipeline:
+
+```mermaid
+flowchart LR
+    P[Push or PR] --> GA{GitHub Actions}
+    GA --> B[Backend tests<br/>./gradlew test]
+    GA --> F[Frontend lint and build<br/>npm ci, lint, build]
+    GA --> D[Docker image builds<br/>docker build]
+    B & F & D -->|all pass on main| R[Render builds<br/>the Dockerfile]
+    R --> W[verdix web service]
+    W --> PG[(Render Postgres)]
+```
+
+### Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs three jobs in parallel. None of them needs a secret.
+
+| Check | What it proves |
+|---|---|
+| **Backend tests** | `./gradlew test` on JDK 21 (H2, AI models off). The HTML test report is uploaded if anything fails. |
+| **Frontend lint and build** | `npm ci`, ESLint, then `tsc -b` and `vite build` on Node 22 |
+| **Docker image builds** | The production `Dockerfile` still builds (built, never pushed), so a broken image fails here instead of in a deploy |
+
+### Continuous deployment
+
+Render deploys a new commit on `main` **only after all three checks pass on it** (`autoDeployTrigger: checksPass` in [`render.yaml`](render.yaml)). GitHub holds no Render credentials and has no deploy step: the checks are the gate.
+
+### The Docker image
+
+The root [`Dockerfile`](Dockerfile) has three stages, and only the last one ships:
+
+1. **Node** builds the React app into static files.
+2. **JDK** builds the Spring Boot jar with that build inside it as static resources.
+3. **JRE** runs the jar as a non-root user, with the heap sized to the container's memory.
+
+[`docker-entrypoint.sh`](docker-entrypoint.sh) converts the host's `postgresql://user:pass@host:port/db` URL into the JDBC URL Spring expects, then starts Java. To build and run it locally:
+
+```bash
+docker build -t verdix .
+docker run -p 8080:8080 --env-file backend/.env -e DB_HOST=host.docker.internal verdix
+```
+
+### Hosting on Render
+
+[`render.yaml`](render.yaml) is a Render **Blueprint**: it defines the web service and its PostgreSQL database, and connects them. To set up your own copy:
+
+1. In the Render Dashboard choose **New > Blueprint** and pick your fork.
+2. Enter the values it asks for. They are kept in Render, never in the repo:
+
+   | Variable | Value |
+   |---|---|
+   | `JWT_SECRET` | A **hex** string: `openssl rand -hex 32` |
+   | `TMDB_READ_ACCESS_TOKEN` | Your TMDB read access token |
+   | `ANTHROPIC_API_KEY` | Your Anthropic key (or leave it empty: the AI features then answer `503`) |
+
+3. Optionally, add a custom domain under the web service's **Settings > Custom Domains** and point your DNS at it.
+
+Database credentials are wired in by the Blueprint, and Hibernate creates the tables on first start.
+
+**Free tier limits.** The web service sleeps after 15 minutes without traffic (about a minute to wake up), and a free Render database expires 30 days after creation. The container's disk is not persistent, so uploaded profile pictures are lost on each deploy or restart until they move to object storage.
+
 ---
 
 ## Project Structure
 
 ```
 .
+├── .github/workflows/ci.yml         # CI: backend tests, frontend lint/build, Docker build
 ├── backend/                         # Spring Boot REST API
 │   └── src/main/java/io/github/timliiang/
 │       ├── ai/                      # AI features
@@ -432,7 +510,7 @@ npm run build      # type-checks with tsc, then bundles
 │       │   ├── service/             # AiGateway and one service per feature
 │       │   ├── cache/, ratelimit/   # Cached answers (Postgres), per-user limits
 │       │   └── controller/, dto/    # /api/ai endpoints and answer types
-│       ├── common/                  # CORS, caching, global exception handling
+│       ├── common/                  # CORS, caching, serving the SPA, global exception handling
 │       ├── movie/                   # Movies, catalog, film pages, TMDB client
 │       ├── profile/                 # Public profiles, avatar, favourite film
 │       ├── review/                  # Reviews, watches, tiers and ranking
@@ -447,14 +525,17 @@ npm run build      # type-checks with tsc, then bundles
 │       │   ├── ai/                  # AI hooks, shared states, Wrapped player, drawers
 │       │   ├── ranking/             # Tier picker, head-to-head, binary search
 │       │   └── ...                  # catalog, movie, profile, reviews, settings, ui
-│       ├── context/                 # AuthContext (session state)
+│       ├── context/                 # AuthProvider and useAuth (session state)
 │       ├── lib/                     # Query client and keys, formatting, appearance
 │       ├── pages/                   # Route-level pages
 │       ├── schemas/                 # Zod schemas (forms and AI responses)
 │       └── types/                   # Shared TypeScript types
 ├── docs/images/                     # README screenshots
 ├── DESIGN.md                        # Design system reference
-└── docker-compose.yml               # PostgreSQL service
+├── Dockerfile                       # Production image: frontend + backend in one container
+├── docker-entrypoint.sh             # Container start-up (database URL -> JDBC URL)
+├── docker-compose.yml               # PostgreSQL service for local development
+└── render.yaml                      # Render Blueprint: web service + database
 ```
 
 ---
@@ -466,16 +547,17 @@ Done:
 - [x] Beli-style ranking with head-to-head comparisons
 - [x] Profiles, settings, privacy and accessibility options
 - [x] AI features: Wrapped, rank explanations, tiebreaker, movie night, character match
+- [x] CI with GitHub Actions (backend tests, frontend lint and build, Docker build)
+- [x] Docker image and cloud deployment on Render, live at [verdix.tliang.dev](https://verdix.tliang.dev/)
 
 Next:
 - [ ] Follow other users and a personalized activity feed
 - [ ] Group movie nights with friends (the API accepts participants; visibility is self-only until follows exist)
 - [ ] Watchlist
 - [ ] Comments on reviews
-- [ ] Containerize the full stack with Docker Compose (API + frontend + DB)
-- [ ] CI with GitHub Actions (build, test, lint)
+- [ ] Run the full stack locally with Docker Compose (the app image plus the database)
 - [ ] Database migrations with Flyway
-- [ ] Cloud deployment
+- [ ] Persistent storage for profile pictures (object storage such as S3 or R2)
 
 ## License
 
