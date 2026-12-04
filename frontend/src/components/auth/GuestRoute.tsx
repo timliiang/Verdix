@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router-dom"
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/useAuth"
 import { useReturnTo } from "./useReturnTo"
 
 // ProtectedRoute's mirror, for screens that only make sense signed out (log in, register): signed out

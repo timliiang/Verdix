@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { fetchCharacterMatch, fetchMovieNight, fetchRankExplanation, fetchTasteRoast, fetchTiebreaker } from "../../api/aiApi"
 import { retryAiRead, type AiRequestError } from "../../api/aiError"
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/useAuth"
 import { aiKeys } from "../../lib/queryKeys"
 import type { MovieNightRequest } from "../../schemas/aiSchema"
 

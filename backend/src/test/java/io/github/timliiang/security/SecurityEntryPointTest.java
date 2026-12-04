@@ -18,7 +18,9 @@ import static org.mockito.Mockito.when;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.containsString;
 
 // Full context with the real security filter chain (the controller tests turn filters off), so
 // this checks what the browser actually gets back when its token is missing or no longer valid.
@@ -92,5 +94,24 @@ class SecurityEntryPointTest {
         mockMvc.perform(get("/api/movies/550")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/movies/search")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/movies/discover")).andExpect(status().isUnauthorized());
+    }
+
+    // The React app (served by SpaWebConfig; src/test/resources/static/index.html stands in for the
+    // build) loads without a token, and a client-side route like /u/alice gets the app shell back.
+    @Test
+    void frontend_withoutToken_servesAppShell() throws Exception {
+        mockMvc.perform(get("/")).andExpect(status().isOk());
+        mockMvc.perform(get("/u/alice"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("spa-shell")));
+        // A missing file is a real 404, not the HTML page in disguise.
+        mockMvc.perform(get("/missing.png")).andExpect(status().isNotFound());
+    }
+
+    // The frontend rule is GET-only and stops at /api/: unknown API paths and writes stay closed.
+    @Test
+    void frontendRule_doesNotOpenApiOrWrites() throws Exception {
+        mockMvc.perform(get("/api/does-not-exist")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/u/alice")).andExpect(status().isUnauthorized());
     }
 }

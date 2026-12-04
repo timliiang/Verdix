@@ -19,6 +19,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.AndRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 @Configuration
 @AllArgsConstructor
@@ -58,6 +62,12 @@ public class SecurityConfig {
                         // spelled out because these calls cost money, so the rule must not quietly
                         // change if someone later widens a permitAll above.
                         .requestMatchers("/api/ai/**").authenticated()
+                        // The React app itself (index.html, /assets/*.js, and client-side routes like
+                        // /movies or /u/alice; see SpaWebConfig). The page shell must load before the
+                        // user can even reach the login form, and it holds no data: every member-only
+                        // thing it shows comes from /api/**, which the rules above still guard.
+                        // GET only, and never under /api/, so no API route can slip through here.
+                        .requestMatchers(frontendFiles()).permitAll()
                         .anyRequest().authenticated())
                 // No token, or an expired/forged one, on a protected route: answer 401, not the
                 // default 403, so the client knows to sign in again rather than give up.
@@ -68,6 +78,14 @@ public class SecurityConfig {
                         UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    // GET anything outside /api/**.
+    private static RequestMatcher frontendFiles() {
+        PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
+        return new AndRequestMatcher(
+                paths.matcher(HttpMethod.GET, "/**"),
+                new NegatedRequestMatcher(paths.matcher("/api/**")));
     }
 
     @Bean

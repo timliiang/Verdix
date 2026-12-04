@@ -65,6 +65,11 @@ dependencies {
 	testRuntimeOnly 'com.h2database:h2'
 }
 
+// A fixed jar name, so the Dockerfile can copy build/libs/app.jar without knowing the version.
+tasks.named('bootJar') {
+	archiveFileName = 'app.jar'
+}
+
 tasks.named('test') {
 	useJUnitPlatform()
 }

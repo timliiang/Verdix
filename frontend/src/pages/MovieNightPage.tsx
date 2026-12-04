@@ -12,7 +12,7 @@ import { useMovieNight } from "../components/ai/useAi"
 import { useReduceMotion } from "../components/ai/useReduceMotion"
 import { buttonClass } from "../components/ui/buttonClass"
 import { FormError } from "../components/ui/FormError"
-import { useAuth } from "../context/AuthContext"
+import { useAuth } from "../context/useAuth"
 import { cn } from "../lib/utils"
 import {
   MOOD_MAX,

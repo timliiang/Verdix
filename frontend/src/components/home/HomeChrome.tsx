@@ -4,7 +4,7 @@ import { Bell, Menu, Moon, Search, Sun, X } from "lucide-react"
 import { cn } from "../../lib/utils"
 import { initials } from "../../lib/format"
 import { ProfileMenu } from "./ProfileMenu"
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/useAuth"
 import { DrawerSearch, NavSearch } from "../search/NavSearch"
 import type { Theme } from "./useTheme"
 

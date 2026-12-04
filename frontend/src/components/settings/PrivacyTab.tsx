@@ -8,7 +8,7 @@ import { SettingsSection, SwitchRow } from "./SettingsUI"
 import { useSettingsMutations } from "./useSettingsMutations"
 import { downloadMyData, type PrivacySettings, type Settings } from "../../api/settingsApi"
 import { parseApiError } from "../../api/apiError"
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/useAuth"
 import type { Notify } from "./notify"
 
 export function PrivacyTab({ settings, notify }: { settings: Settings; notify: Notify }) {

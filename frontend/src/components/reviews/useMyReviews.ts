@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
 import { DEFAULT_MY_REVIEW_SORT, fetchMyReviews, isMyReviewSort, type MyReviewSort } from "../../api/reviewApi"
-import { useAuth } from "../../context/AuthContext"
+import { useAuth } from "../../context/useAuth"
 import { myReviewKeys } from "../../lib/queryKeys"
 
 // The sort lives in the URL (?sort=title), like the catalog's: it survives a refresh, the Back
